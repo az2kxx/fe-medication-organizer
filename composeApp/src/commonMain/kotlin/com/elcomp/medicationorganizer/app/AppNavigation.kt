@@ -225,7 +225,7 @@ internal fun AppNavigation(
                                 else -> NoSelectedAssignment()
                             }
                             if (assignments == null) {
-                                SecondaryAction(Res.string.organizer_choose_model, "organizer-open-catalog", ::openCatalog)
+                                SecondaryAction(Res.string.organizer_add, "organizer-add", ::openCatalog)
                             }
                             if (assignments == null || selected != null) {
                                 AppActionButton(
@@ -238,7 +238,7 @@ internal fun AppNavigation(
                                 SecondaryAction(Res.string.assignment_manage, "organizer-open-assignments") {
                                     navigate(Destination.OrganizerAssignments)
                                 }
-                                SecondaryAction(Res.string.organizer_choose_model, "organizer-open-catalog", ::openCatalog)
+                                SecondaryAction(Res.string.organizer_add, "organizer-add", ::openCatalog)
                             }
                         }
                         Destination.OrganizerCatalog -> if (organizers != null) {
