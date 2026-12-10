@@ -15,6 +15,7 @@ import com.elcomp.medicationorganizer.core.time.currentLocalDate
 import com.elcomp.medicationorganizer.core.time.shiftDate
 import com.elcomp.medicationorganizer.features.organizers.data.UserOrganizer
 import com.elcomp.medicationorganizer.features.organizers.data.dto.OrganizerModelDetails
+import com.elcomp.medicationorganizer.features.schedules.domain.ScheduleDateRange
 import com.elcomp.medicationorganizer.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -73,6 +74,7 @@ internal fun MedicationScheduleContent(
                     }
                     ScheduleEditor(
                         medicationId, initial, isSaving = busy,
+                        medicationDates = ScheduleDateRange.from(medication.startDate, medication.endDate),
                         onSave = { id, request ->
                             val payload = request.copy(userOrganizerId = organizerId)
                             mutate { demo.replaceSchedule(id, payload) }
