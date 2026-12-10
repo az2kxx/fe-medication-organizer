@@ -32,6 +32,8 @@
     <string name="organizer_open_preparation">Przygotowanie kasetki</string>
     <string name="preparation_back_organizer">Wróć do kasetki</string>
     <string name="preparation_empty_title">Brak rozpoczętego przygotowania</string>
+    <string name="preparation_live_unavailable">Przygotowanie kasetki jest obecnie niedostępne w trybie LIVE.</string>
+    <string name="medications_live_unavailable">Lista leków jest obecnie niedostępna w trybie LIVE.</string>
     <string name="preparation_empty_message">Tutaj sprawdzisz, które przegródki są gotowe.</string>
     <string name="medications_empty_title">Brak leków na liście</string>
     <string name="medications_empty_message">Tutaj zobaczysz swoją listę leków i ich harmonogramy.</string>

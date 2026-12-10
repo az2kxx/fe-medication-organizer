@@ -285,7 +285,8 @@ internal fun AppNavigation(
                         }
                         Destination.Preparation -> {
                             when {
-                                assignments == null || demo == null -> AppEmptyState(
+                                demo == null -> Text(stringResource(Res.string.preparation_live_unavailable))
+                                assignments == null -> AppEmptyState(
                                     title = stringResource(Res.string.preparation_empty_title),
                                     message = stringResource(Res.string.preparation_empty_message),
                                 )
@@ -304,10 +305,7 @@ internal fun AppNavigation(
                                 navigate(Destination.AddMedication)
                             }
                         } else {
-                            AppEmptyState(
-                                title = stringResource(Res.string.medications_empty_title),
-                                message = stringResource(Res.string.medications_empty_message),
-                            )
+                            Text(stringResource(Res.string.medications_live_unavailable))
                         }
                         Destination.AddMedication -> if (demo != null) {
                             AddMedicationContent(
