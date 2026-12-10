@@ -50,6 +50,10 @@ Zapis przekazuje kompletny, zwalidowany payload jednokrotnie. Pola, dodawanie/us
 
 Pełne szczegóły leku oraz statusy pochodzą z repozytorium. Edycja zachowuje dokładną liczbę dziesiętną dawki, a PATCH jawnie wysyła również wyczyszczone pola opcjonalne. Zawieszenie/dezaktywacja usuwa oczekujące dawki zgodnie z polityką MOCK z #34; zarejestrowane dawki i historia nie są przepisywane. Przypisanie kasetki jest wersjonowane razem z harmonogramem, więc przeniesienie przyszłych reguł nie przenosi wstecz wcześniejszych dawek. Klient pokazuje neutralny brak przegródki zamiast tworzyć mapowanie. Pozostałe ekrany MVP zachowują własne tickety.
 
+## Przygotowanie kasetki FE-16
+
+`features/preparation` zawiera ekran startu i wznowienia przygotowania dla wybranego przypisania. `PreparationContent` przyjmuje przypisanie, repozytorium demo, operację zapisu z `MutationRunner` nawigacji i `demoRevision`. Start należy do zalogowanej nawigacji, więc wyjście z ekranu go nie przerywa. Wynik każdej próby, także `409` i utraconej odpowiedzi, jest ustalany ponownym odczytem bieżącej sesji. `onOpenSession` przekaże trwającą sesję do kreatora przegródek z FE-17. Do tego czasu ekran pokazuje okres i postęp. [FE-16](https://github.com/az2kxx/fe-medication-organizer/issues/16)
+
 ## Obsługa sesji
 
 Rejestracja tworzy konto i kieruje do logowania z uzupełnionym adresem e-mail. Dopiero logowanie otwiera sesję. Klient wylicza jej wygaśnięcie z `expiresInSeconds` i dodaje `Authorization: Bearer` do żądań wymagających sesji. W trybie `MOCK` fikcyjny token trafia wyłącznie do lokalnego transportu.

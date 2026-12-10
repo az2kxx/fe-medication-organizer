@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="preparation_period">Okres: %1$s – %2$s</string>
+    <string name="preparation_progress">Sprawdzono %1$d z %2$d przegródek.</string>
+    <string name="preparation_resume">Wznów przygotowanie</string>
+    <string name="preparation_wizard_pending">Postęp zapisuje się na koncie. Sprawdzanie przegródek krok po kroku pojawi się w kolejnej wersji.</string>
+    <string name="preparation_ready_for">Kasetka gotowa na okres %1$s – %2$s. Możesz zacząć nowy cykl.</string>
+    <string name="preparation_cancelled">Poprzednie przygotowanie zostało anulowane. Możesz zacząć nowe.</string>
+    <string name="preparation_start_title">Nowe przygotowanie</string>
+    <string name="preparation_start_hint">Ta kasetka mieści dawki na %1$d dni. Wybierz pierwszy dzień.</string>
+    <string name="preparation_start_today">Od dziś</string>
+    <string name="preparation_start_tomorrow">Od jutra</string>
+    <string name="preparation_start_date">Pierwszy dzień (RRRR-MM-DD)</string>
+    <string name="preparation_invalid_date">Wpisz istniejącą datę w formacie RRRR-MM-DD.</string>
+    <string name="preparation_start_in_past">Przygotowanie może zacząć się najwcześniej dziś.</string>
+    <string name="preparation_no_doses_title">Brak dawek w tym okresie</string>
+    <string name="preparation_no_doses_message">Nie ma czego włożyć do kasetki. Dodaj lek z harmonogramem dla tej kasetki albo wybierz inny okres.</string>
+    <string name="preparation_doses_in_period">Dawki do przygotowania w tym okresie: %1$d.</string>
+    <string name="preparation_start">Rozpocznij przygotowanie</string>
+    <string name="preparation_already_started">Przygotowanie tej kasetki jest już w toku. Możesz je kontynuować.</string>
+    <string name="preparation_not_confirmed">Nie udało się potwierdzić rozpoczęcia. Poniżej jest aktualny stan z konta.</string>
+</resources>

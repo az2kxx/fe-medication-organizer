@@ -294,6 +294,14 @@ Odpowiedź `201 Created`
 }
 ```
 
+### Rozpoczęcie i wznowienie przygotowania w MOCK
+
+FE-16 wysyła `POST /api/users/me/organizers/{id}/preparations` z identyfikatorem **przypisania** kasetki (`UserOrganizer.id`), nigdy modelu. Treść to `{"periodStart":"RRRR-MM-DD","periodEnd":"RRRR-MM-DD"}`. Okres liczy `daysCovered` modelu: koniec to początek plus `daysCovered − 1` dni. Początek nie może być wcześniejszy niż lokalne dzisiaj. Przed startem klient odczytuje plan kasetki dla okresu i nie wysyła żądania, gdy nie ma w nim dawek.
+
+Przy wejściu i po każdej próbie startu klient czyta `GET …/preparations/current`. `404` oznacza brak sesji. `IN_PROGRESS` można wznowić, a `READY` i `CANCELLED` pozwalają zacząć nowy cykl. Gdy sesja jest już w toku, MOCK zwraca `409`. Klient nie ponawia wtedy `POST`, tylko pokazuje istniejącą sesję. To samo robi po utraconej odpowiedzi.
+
+Do uzgodnienia z backendem: pełny kształt `Preparation` (postęp przegródek w odpowiedzi startu i `current`), reguła okresu względem `daysCovered`, odpowiedź `current` dla zakończonej sesji (`READY` czy `404`) i kod błędu dla drugiego startu.
+
 ### Aktualizacja przegródki `PATCH /api/preparations/30/compartments/8`
 
 Żądanie

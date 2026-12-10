@@ -35,7 +35,5 @@
     <string name="assignment_missing_title">Assignment not found</string>
     <string name="assignment_missing_message">Go back to your organizers and choose an available assignment.</string>
     <string name="assignment_preparation_for">Preparing “%1$s”</string>
-    <string name="assignment_preparation_load_failed">Could not load preparation for this organizer.</string>
     <string name="assignment_preparation_in_progress">Preparation in progress</string>
-    <string name="assignment_preparation_ready">Organizer ready</string>
 </resources>

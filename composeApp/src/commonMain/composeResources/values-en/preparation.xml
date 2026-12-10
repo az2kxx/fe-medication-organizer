@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="preparation_period">Period: %1$s – %2$s</string>
+    <string name="preparation_progress">%1$d of %2$d compartments checked.</string>
+    <string name="preparation_resume">Resume preparation</string>
+    <string name="preparation_wizard_pending">Progress is saved to your account. Step-by-step compartment checks will arrive in the next version.</string>
+    <string name="preparation_ready_for">The organizer is ready for %1$s – %2$s. You can start a new cycle.</string>
+    <string name="preparation_cancelled">The previous preparation was cancelled. You can start a new one.</string>
+    <string name="preparation_start_title">New preparation</string>
+    <string name="preparation_start_hint">This organizer holds doses for %1$d days. Choose the first day.</string>
+    <string name="preparation_start_today">From today</string>
+    <string name="preparation_start_tomorrow">From tomorrow</string>
+    <string name="preparation_start_date">First day (YYYY-MM-DD)</string>
+    <string name="preparation_invalid_date">Enter a valid date in YYYY-MM-DD format.</string>
+    <string name="preparation_start_in_past">A preparation can start today at the earliest.</string>
+    <string name="preparation_no_doses_title">No doses in this period</string>
+    <string name="preparation_no_doses_message">There is nothing to put in the organizer. Add a medication with a schedule for this organizer or choose another period.</string>
+    <string name="preparation_doses_in_period">Doses to prepare in this period: %1$d.</string>
+    <string name="preparation_start">Start preparation</string>
+    <string name="preparation_already_started">This organizer is already being prepared. You can continue.</string>
+    <string name="preparation_not_confirmed">The start could not be confirmed. The current state from your account is shown below.</string>
+</resources>

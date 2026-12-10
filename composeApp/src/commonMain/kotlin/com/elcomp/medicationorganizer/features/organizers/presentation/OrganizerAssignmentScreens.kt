@@ -24,9 +24,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.elcomp.medicationorganizer.core.demo.DemoRepository
-import com.elcomp.medicationorganizer.core.demo.Preparation
-import com.elcomp.medicationorganizer.core.demo.PreparationStatus
 import com.elcomp.medicationorganizer.core.network.ApiError
 import com.elcomp.medicationorganizer.core.network.ApiException
 import com.elcomp.medicationorganizer.core.ui.AppActionButton
@@ -302,52 +299,6 @@ internal fun SelectedOrganizerModel(
                     LayoutSummary(model.daysCovered, model.compartmentsPerDay)
                     Text(stringResource(Res.string.organizer_compartment_count, model.compartments.size))
                 }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun SelectedOrganizerPreparation(
-    selected: UserOrganizer,
-    demo: DemoRepository,
-    modelName: String?,
-) {
-    key(selected.id) {
-        var retry by remember { mutableIntStateOf(0) }
-        var state by remember { mutableStateOf<AssignmentRead<Preparation?>>(AssignmentRead.Loading) }
-        LaunchedEffect(demo, retry) {
-            state = AssignmentRead.Loading
-            state = try {
-                AssignmentRead.Ready(demo.currentPreparation(organizerId = selected.id))
-            } catch (failure: ApiException) {
-                if (failure.error == ApiError.NOT_FOUND) AssignmentRead.Ready(null) else AssignmentRead.Failed
-            }
-        }
-        Text(
-            stringResource(Res.string.assignment_preparation_for, assignmentName(selected, modelName)),
-            modifier = Modifier.testTag("preparation-assignment-${selected.id}"),
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        when (val current = state) {
-            AssignmentRead.Loading -> AppLoadingState()
-            AssignmentRead.Failed -> AppErrorState(
-                message = stringResource(Res.string.assignment_preparation_load_failed),
-                onRetry = { retry++ },
-            )
-            is AssignmentRead.Ready -> if (current.value == null) {
-                AppEmptyState(
-                    title = stringResource(Res.string.preparation_empty_title),
-                    message = stringResource(Res.string.preparation_empty_message),
-                )
-            } else {
-                Text(
-                    stringResource(
-                        if (current.value.status == PreparationStatus.READY) Res.string.assignment_preparation_ready
-                        else Res.string.assignment_preparation_in_progress,
-                    ),
-                    style = MaterialTheme.typography.titleMedium,
-                )
             }
         }
     }
