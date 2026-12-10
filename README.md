@@ -125,7 +125,7 @@ Wylogowanie przywraca przypisania kasetek, roboczy plan, przygotowanie i histori
 
 Wybierz **Wypróbuj demo → Kasetka → Otwórz przegródki**. W widoku **Cała kasetka** otwórz poniedziałkową przegródkę poranną. W domyślnym planie demonstracyjnym zobaczysz lek o 08:00. Otwórz wieczorną przegródkę, a potem przełącz **Dzień**, żeby obejrzeć układ dla jednej daty.
 
-W LIVE zakładka **Kasetka** pobiera przypisania zalogowanego konta i układ wybranego modelu. Leki i przygotowanie można przetestować w MOCK. [Kontrakt FE-10](docs/api-contract.md#odczyt-cyfrowej-kasetki-fe-10)
+W LIVE wybierz **Kasetka → Dodaj kasetkę**, wybierz model, wpisz opcjonalną nazwę i naciśnij **Przypisz kasetkę**. Możesz przypisać ten sam model drugi raz jako osobny egzemplarz. Zaznacz kasetkę i wybierz **Ustaw jako domyślną**. Po wylogowaniu i ponownym zalogowaniu sprawdź, która kasetka ma oznaczenie „domyślna”. Przycisk **Wyczyść wybór domyślnej kasetki** zachowuje oba przypisania. [Kontrakt przypisań LIVE](docs/api-contract.md#przypisywanie-kasetki-w-live-fe-21)
 
 ### Przypisania kasetek w demo
 

@@ -147,6 +147,19 @@ Odpowiedź modelu zawiera listę `compartments`. `id` identyfikuje przegródkę,
 
 W MOCK ekran pobiera układ w tym samym formacie i dołącza dawki z planu wybranego przypisania po `compartmentDefinitionId`. Przygotowanie dotyczy przegródki oraz okresu sesji. W LIVE dostępne są geometria i szczegóły fizyczne. Plan i przygotowanie czekają na kontrolery backendu. Brak tych danych jest jawny na ekranie.
 
+### Przypisywanie kasetki w LIVE (FE-21)
+
+Zakładka **Kasetka** pobiera przypisania z `GET /api/user-organizers/me`. Po otwarciu formularza **Dodaj kasetkę** klient pobiera katalog i pokazuje aktywne modele. Wszystkie poniższe operacje wymagają JWT zalogowanego konta.
+
+| Metoda i ścieżka | Żądanie | Odpowiedź sukcesu |
+| --- | --- | --- |
+| `GET /api/organizers` | Bez treści | `200` z tablicą modeli w formacie odczytu cyfrowej kasetki |
+| `POST /api/user-organizers` | `organizerId` (ID modelu) i opcjonalne `displayName` | `201` z nowym przypisaniem, m.in. `id`, `organizerId`, `active`, `isDefault`, `assignedAt` |
+| `PATCH /api/user-organizers/me/{id}/default` | Bez treści, ID przypisania | `204` po ustawieniu domyślnej kasetki |
+| `DELETE /api/user-organizers/me/{id}/default` | Bez treści, ID przypisania | `204` po wyczyszczeniu wyboru domyślnej kasetki |
+
+W bazie MySQL 8.4.6 sprawdzonej z tym backendem opcjonalna nazwa ma typ `VARCHAR(255)`. Formularz liczy znaki po usunięciu skrajnych białych znaków, również gdy nazwa zawiera emoji. Dwa przypisania tego samego modelu mają osobne ID. Dotknięcie kasetki wybiera ją do podglądu. Akcja **Ustaw jako domyślną** zapisuje wybór dla konta. Po każdym zapisie klient ponownie odczytuje listę. Gdy odpowiedź na zapis zaginie, użytkownik może sprawdzić wynik na liście. Ponowienie nieudanego odczytu wysyła wyłącznie `GET`. [Kontroler backendu](https://github.com/Matt1479/medication-organizer/blob/0ae3165580b2dd3a3ccd25b50b27422090689a36/src/main/java/com/matt1479/medicationorganizer/organizers/UserOrganizerController.java) · [Żądanie przypisania](../composeApp/src/androidHostTest/resources/fixtures/organizers/backend-create-assignment-request.json) · [Odpowiedź](../composeApp/src/androidHostTest/resources/fixtures/organizers/backend-created-assignment.json)
+
 ### Roboczy katalog modeli kasetek w MOCK
 
 Wyszukiwanie i wybór modelu w demo FE-07 korzystają z trzech poniższych publicznych tras MOCK. Cyfrowa kasetka FE-10 używa chronionego odczytu opisanego wyżej. [FE-07](https://github.com/az2kxx/fe-medication-organizer/issues/7)

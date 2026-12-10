@@ -52,6 +52,7 @@ import com.elcomp.medicationorganizer.features.organizers.data.OrganizerLayoutRe
 import com.elcomp.medicationorganizer.features.organizers.data.dto.OrganizerModelDetails
 import com.elcomp.medicationorganizer.features.organizers.presentation.AssignmentListStatus
 import com.elcomp.medicationorganizer.features.organizers.presentation.AssignedOrganizerLayout
+import com.elcomp.medicationorganizer.features.organizers.presentation.LiveAssignmentChanges
 import com.elcomp.medicationorganizer.features.organizers.presentation.LiveOrganizerPicker
 import com.elcomp.medicationorganizer.features.organizers.presentation.LiveAssignedLayout
 import com.elcomp.medicationorganizer.features.organizers.presentation.NoSelectedAssignment
@@ -114,6 +115,7 @@ internal fun AppNavigation(
 ) {
     val mutationScope = rememberCoroutineScope()
     val mutations = remember(mutationScope) { MutationRunner(mutationScope) }
+    val liveChanges = remember(organizerLayouts, mutations) { LiveAssignmentChanges(mutations) }
     var medicationId by rememberSaveable { mutableStateOf<Long?>(null) }
     var routeName by rememberSaveable { mutableStateOf(Destination.Today.name) }
     var editingAssignmentId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -223,6 +225,7 @@ internal fun AppNavigation(
                             if (assignments == null) {
                                 LiveOrganizerPicker(
                                     repository = organizerLayouts,
+                                    changes = liveChanges,
                                     selectedId = liveAssignmentId,
                                     onSelect = { liveAssignmentId = it },
                                     onOpen = { id ->

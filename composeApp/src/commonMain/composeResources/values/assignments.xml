@@ -38,4 +38,9 @@
     <string name="assignment_preparation_load_failed">Nie udało się wczytać przygotowania tej kasetki.</string>
     <string name="assignment_preparation_in_progress">Przygotowanie w toku</string>
     <string name="assignment_preparation_ready">Kasetka gotowa</string>
+    <string name="live_default_label">%1$s · domyślna</string>
+    <string name="live_clear_default">Wyczyść wybór domyślnej kasetki</string>
+    <string name="live_assign_model">Przypisz kasetkę</string>
+    <string name="live_write_unconfirmed">Nie udało się potwierdzić zmiany. Sprawdź aktualną listę kasetek przed ponownym zapisem.</string>
+    <string name="live_name_too_long">Nazwa kasetki może mieć najwyżej 255 znaków.</string>
 </resources>
