@@ -47,8 +47,14 @@ Polecenie sprawdza kompilację aplikacji i frameworka dla symulatora. Do testu s
 1. Uruchom schemat `iosApp` w konfiguracji Debug na symulatorze. Zostaw domyślny tryb `MOCK`.
 2. Wybierz **Wypróbuj demo**, aby zalogować się na fikcyjne konto i otworzyć Dzisiaj. Przejdź do kasetki główną akcją, otwórz Przygotowanie i wróć do Kasetki. Otwórz Historię dolną zakładką i wróć zakładką Dzisiaj.
 3. Z Dzisiaj otwórz Ustawienia i sprawdź adres e-mail konta demo. W edycji profilu spróbuj zapisać pustą nazwę i sprawdź komunikat przy polu. Zapisz fikcyjną nazwę i sprawdź ją w Ustawieniach po wylogowaniu i ponownym zalogowaniu na to samo konto.
-4. W Ustawieniach włącz tryb uproszczony i wysoki kontrast, wybierz tekst 200% i zapisz. Na ekranie Dzisiaj sprawdź dawkę demo o 08:00 i główny przycisk do kasetki. Zamknij aplikację, uruchom ją ponownie i wybierz **Wypróbuj demo**. Sprawdź ekran Dzisiaj i zapisane wartości w Ustawieniach.
+4. W Ustawieniach włącz tryb uproszczony i wysoki kontrast, wybierz tekst 200% i zapisz. Na ekranie Dzisiaj sprawdź pierwszą oczekującą dawkę dla lokalnej daty albo komunikat o pustym planie oraz przycisk do kasetki. Zamknij aplikację, uruchom ją ponownie i wybierz **Wypróbuj demo**. Sprawdź ekran Dzisiaj i zapisane wartości w Ustawieniach.
 5. Powtórz przebieg w PL i EN. Zwiększ tekst także w ustawieniach systemowych i sprawdź, czy formularz, główne przyciski i cztery zakładki pozostają dostępne. Z VoiceOver sprawdź kolejność fokusu, etykiety pól, odczyt wyboru skali, przełączników, zakładek i błędu przy polu. W symulatorze sprawdzisz etykiety i role przez Accessibility Inspector. [Testowanie dostępności w aplikacji](https://developer.apple.com/documentation/accessibility/performing-accessibility-testing-for-your-app)
+
+### Plan dnia i tygodnia w demo
+
+Wybierz **Wypróbuj demo** i otwórz plan z ekranu **Dzisiaj**. Wybierz tydzień, następnie poniedziałek w okresie obowiązywania demonstracyjnego leku (od 2 listopada 2026). Zobaczysz dawkę o 08:00. Wybierz wtorek, by sprawdzić pusty dzień. Możesz zmienić aktywną kasetkę i wrócić do bieżącej daty. Widok korzysta z zapisanych harmonogramów w MOCK. Interaktywna przegródka jest częścią [FE-10](https://github.com/az2kxx/fe-medication-organizer/issues/10).
+
+Przy oczekującej dawce na ekranie **Dzisiaj** lub w planie wybierz **Zgłoś dawkę leku**, zaznacz **Przyjęto** lub **Pominięto** i zapisz. Po zamknięciu formularza otwórz **Historię**. Pierwszy widoczny zakres obejmuje planowaną datę zgłoszonej dawki.
 
 ### Dodanie leku w demo na iOS
 

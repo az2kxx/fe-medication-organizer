@@ -1,6 +1,7 @@
 package com.elcomp.medicationorganizer.core.demo
 
 import com.elcomp.medicationorganizer.core.network.apiJson
+import com.elcomp.medicationorganizer.core.time.isoWeekday
 import com.elcomp.medicationorganizer.features.organizers.data.AssignOrganizerRequest
 import com.elcomp.medicationorganizer.features.organizers.data.UpdateOrganizerAssignment
 import com.elcomp.medicationorganizer.features.organizers.data.UserOrganizer
@@ -71,7 +72,11 @@ internal class DemoRoutes(private val empty: Boolean = false) {
                 "POST /api/preparations/{id}/complete" -> json(state.completePreparation(id()))
                 "POST /api/dose-occurrences/{id}/intake" ->
                     json(state.recordIntake(id(), request.decode()), HttpStatusCode.Created)
-                "GET /api/intake" -> json(state.intakeHistory(date("from"), date("to")))
+                "GET /api/intake" -> if (query["include"] == "occurrences") {
+                    json(state.doseHistory(date("from"), date("to")))
+                } else {
+                    json(state.intakeHistory(date("from"), date("to")))
+                }
                 else -> missing("Unknown demo route")
             }
         } catch (error: DemoFailure) {
@@ -116,13 +121,12 @@ private fun dayOf(date: String): Long {
 
 private fun dateOf(day: Long): String = Instant.fromEpochSeconds(day * secondsPerDay).toString().substringBefore('T')
 
-private fun isoWeekday(day: Long): Int = (day + 3).mod(7L).toInt() + 1
-
 private fun JsonPrimitive.isPositiveDecimal(): Boolean =
     !isString && decimalFormat.matches(content) && content.any { it in '1'..'9' }
 
 private class DemoState(empty: Boolean) {
     private data class StoredMedication(val summary: Medication, val request: CreateMedication)
+    private data class HistoricalPlan(val medication: StoredMedication, val schedules: List<MedicationSchedule>)
     private data class DoseKey(val medicationId: Long, val date: String, val time: String)
 
     private var nextId = 1L
@@ -134,6 +138,7 @@ private class DemoState(empty: Boolean) {
     private val medications = linkedMapOf<Long, StoredMedication>()
     private val medicationAssignments = mutableMapOf<Long, Long>()
     private val schedules = mutableMapOf<Long, MutableList<MedicationSchedule>>()
+    private val plansBeforeDemoDate = mutableMapOf<Long, HistoricalPlan>()
     private val occurrences = linkedMapOf<DoseKey, DoseOccurrence>()
     private val intake = mutableListOf<IntakeRecord>()
     private val preparations = mutableMapOf<Long, Preparation>()
@@ -231,6 +236,7 @@ private class DemoState(empty: Boolean) {
         )
         if (current.request == fields) return current.summary
 
+        preservePastPlan(id)
         val updated = current.summary.copy(name = fields.name)
         medications[id] = StoredMedication(updated, fields)
         removePendingDoses(id, DEMO_DATE)
@@ -241,6 +247,7 @@ private class DemoState(empty: Boolean) {
         val current = medications[id] ?: missing("Unknown demo medication")
         if (current.summary.status == request.status) return current.summary
 
+        preservePastPlan(id)
         val updated = current.summary.copy(status = request.status)
         medications[id] = current.copy(summary = updated)
         if (request.status != MedicationStatus.ACTIVE) removePendingDoses(id, DEMO_DATE)
@@ -280,17 +287,28 @@ private class DemoState(empty: Boolean) {
         ) {
             return latest
         }
+        preservePastPlan(medicationId)
         versions.removeAll { it.validFrom >= request.validFrom }
         versions.lastOrNull()?.let { previous ->
             if (previous.validUntil == null || previous.validUntil >= request.validFrom) {
                 versions[versions.lastIndex] = previous.copy(validUntil = dateOf(start - 1))
             }
         }
-        removePendingDoses(medicationId, request.validFrom)
+        removePendingDoses(medicationId, maxOf(request.validFrom, DEMO_DATE))
 
         return MedicationSchedule(
             nextId++, medicationId, request.validFrom, request.days, request.times, request.validUntil, assignedOrganizerId,
         ).also(versions::add)
+    }
+
+    /** MOCK mutations take effect on DEMO_DATE. Past dates may be requested for the first time after an edit. */
+    private fun preservePastPlan(medicationId: Long) {
+        val versions = schedules[medicationId]
+        if (!versions.isNullOrEmpty()) {
+            plansBeforeDemoDate.getOrPut(medicationId) {
+                HistoricalPlan(medications.getValue(medicationId), versions.toList())
+            }
+        }
     }
 
     private fun removePendingDoses(medicationId: Long, from: String) {
@@ -391,17 +409,51 @@ private class DemoState(empty: Boolean) {
         return intake.filter { it.doseOccurrenceId in doseIds }
     }
 
+    fun doseHistory(from: String, to: String): List<DoseHistoryEntry> {
+        val first = dayOf(from)
+        val last = dayOf(to)
+        require(last - first in 0L until DOSE_HISTORY_MAX_DAYS.toLong())
+        val lastHistoricalDay = dayOf(DEMO_DATE) - 1
+        for (organizer in assignments.values) {
+            // Keep earlier days readable after removal; new plans only use active assignments.
+            val through = if (organizer.active) last else minOf(last, lastHistoricalDay)
+            if (first <= through) {
+                val model = checkNotNull(DemoCatalog.model(organizer.organizerModelId))
+                materializeOccurrences(organizer.id, model, first, through)
+            }
+        }
+        val recordsByDose = intake.associateBy(IntakeRecord::doseOccurrenceId)
+        return occurrences.values
+            .filter { dose ->
+                dose.scheduledDate in from..to && (dose.scheduledDate < DEMO_DATE ||
+                    dose.status != DoseStatus.PENDING || assignments[dose.userOrganizerId]?.active == true)
+            }
+            .sortedWith(compareByDescending<DoseOccurrence> { it.scheduledDate }
+                .thenByDescending { it.scheduledTime }.thenBy { it.id })
+            .map { DoseHistoryEntry(it, recordsByDose[it.id]) }
+    }
+
     private fun plan(organizerId: Long, first: Long, last: Long): List<DoseOccurrence> {
         val model = activeModel(organizerId)
+        materializeOccurrences(organizerId, model, first, last)
+        val dates = dateOf(first)..dateOf(last)
+        return occurrences.values.filter { it.userOrganizerId == organizerId && it.scheduledDate in dates }
+            .sortedWith(compareBy(DoseOccurrence::scheduledDate, DoseOccurrence::scheduledTime, DoseOccurrence::id))
+    }
+
+    private fun materializeOccurrences(organizerId: Long, model: OrganizerModelDetails, first: Long, last: Long) {
         for (day in first..last) {
             val date = dateOf(day)
             val weekday = isoWeekday(day)
-            for (medication in medications.values) {
+            for ((id, current) in medications) {
+                val historical = if (date < DEMO_DATE) plansBeforeDemoDate[id] else null
+                val medication = historical?.medication ?: current
                 val summary = medication.summary
                 if (summary.status != MedicationStatus.ACTIVE) continue
                 val request = medication.request
                 if (date < request.startDate || (request.endDate != null && date > request.endDate)) continue
-                val schedule = schedules[summary.id]?.lastOrNull {
+                val versions = historical?.schedules ?: schedules[id]
+                val schedule = versions?.lastOrNull {
                     date >= it.validFrom && (it.validUntil == null || date <= it.validUntil)
                 } ?: continue
                 if (schedule.userOrganizerId != organizerId) continue
@@ -423,9 +475,6 @@ private class DemoState(empty: Boolean) {
                 }
             }
         }
-        val dates = dateOf(first)..dateOf(last)
-        return occurrences.values.filter { it.userOrganizerId == organizerId && it.scheduledDate in dates }
-            .sortedWith(compareBy(DoseOccurrence::scheduledDate, DoseOccurrence::scheduledTime, DoseOccurrence::id))
     }
 
     private fun inProgress(id: Long): Preparation {

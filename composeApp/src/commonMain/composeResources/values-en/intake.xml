@@ -1,0 +1,25 @@
+<resources>
+    <string name="intake_report">Report dose of %1$s</string>
+    <string name="intake_report_scheduled">Report dose of %1$s scheduled for %2$s at %3$s</string>
+    <string name="intake_title">Dose confirmation</string>
+    <string name="intake_planned">Scheduled for %1$s at %2$s</string>
+    <string name="intake_amount">Dose of %1$s %2$s</string>
+    <string name="intake_choice">What would you like to report?</string>
+    <string name="intake_taken">Taken</string>
+    <string name="intake_skipped">Skipped</string>
+    <string name="intake_date">Event date (YYYY-MM-DD)</string>
+    <string name="intake_time">Event time (HH:MM, local time)</string>
+    <string name="intake_invalid_time">Check the date (YYYY-MM-DD) and time (HH:MM). When the clocks change, some local times are skipped or occur twice.</string>
+    <string name="intake_note">Note (optional)</string>
+    <string name="intake_submit">Save report</string>
+    <string name="intake_resubmit">Retry saving report</string>
+    <string name="intake_save_failed">The save could not be confirmed. You can submit the report again.</string>
+    <string name="intake_refreshing">Checking the current dose status…</string>
+    <string name="intake_refresh_failed">Could not read the dose status. Check it again.</string>
+    <string name="intake_retry_refresh">Check dose status</string>
+    <string name="intake_saved">Report saved</string>
+    <string name="intake_conflict">The new entry could not be confirmed. The current dose status is shown below.</string>
+    <string name="intake_unavailable">This dose is no longer available in the plan.</string>
+    <string name="intake_closed">Reporting is closed for this dose.</string>
+    <string name="intake_close">Close</string>
+</resources>

@@ -566,7 +566,7 @@ class MainActivityTest {
     private fun assertSimplifiedToday() {
         waitForNode(hasTestTag("simplified-dose"))
         composeRule.onNodeWithTag("simplified-dose").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("08:00", substring = true).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("today-open-plan").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("today-open-organizer").performScrollTo().assertIsDisplayed()
     }
 

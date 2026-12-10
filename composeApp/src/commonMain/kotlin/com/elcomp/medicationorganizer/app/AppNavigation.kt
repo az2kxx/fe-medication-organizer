@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -35,6 +36,7 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.elcomp.medicationorganizer.core.demo.DemoRepository
+import com.elcomp.medicationorganizer.core.demo.DoseOccurrence
 import com.elcomp.medicationorganizer.core.network.ApiSettings
 import com.elcomp.medicationorganizer.core.network.MockScenario
 import com.elcomp.medicationorganizer.core.session.SessionStorageException
@@ -43,10 +45,13 @@ import com.elcomp.medicationorganizer.core.ui.AppEmptyState
 import com.elcomp.medicationorganizer.core.ui.AppErrorState
 import com.elcomp.medicationorganizer.core.ui.AppLoadingState
 import com.elcomp.medicationorganizer.core.ui.AppSubmitButton
+import com.elcomp.medicationorganizer.features.history.presentation.IntakeHistoryContent
+import com.elcomp.medicationorganizer.features.intake.presentation.DoseIntakeContent
 import com.elcomp.medicationorganizer.features.medications.presentation.MedicationDetailsContent
 import com.elcomp.medicationorganizer.features.schedules.presentation.MedicationScheduleContent
 import com.elcomp.medicationorganizer.features.medications.presentation.AddMedicationContent
 import com.elcomp.medicationorganizer.features.medications.presentation.MedicationListContent
+import com.elcomp.medicationorganizer.features.plan.presentation.PlanContent
 import com.elcomp.medicationorganizer.features.organizers.data.OrganizerCatalogRepository
 import com.elcomp.medicationorganizer.features.organizers.data.dto.OrganizerModelDetails
 import com.elcomp.medicationorganizer.features.organizers.presentation.AssignmentListStatus
@@ -66,9 +71,11 @@ import com.elcomp.medicationorganizer.features.profile.presentation.ProfileForm
 import com.elcomp.medicationorganizer.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlinx.serialization.json.Json
 
 private enum class Destination(val tag: String, val title: StringResource, val tab: MainTab? = null) {
     Today("screen-today", Res.string.navigation_today, MainTab.Today),
+    Plan("screen-plan", Res.string.plan_title, MainTab.Today),
     Organizer("screen-organizer", Res.string.navigation_organizer, MainTab.Organizer),
     OrganizerCatalog("screen-organizer-catalog", Res.string.organizer_catalog_title, MainTab.Organizer),
     OrganizerAssignments("screen-organizer-assignments", Res.string.assignment_list_title, MainTab.Organizer),
@@ -113,6 +120,28 @@ internal fun AppNavigation(
     var editingAssignmentId by rememberSaveable { mutableStateOf<Long?>(null) }
     var catalogFromAssignments by rememberSaveable { mutableStateOf(false) }
     val route = Destination.entries.firstOrNull { it.name == routeName } ?: Destination.Today
+    val planState = key(route) { rememberSaveableStateHolder() }
+    val scrollState = key(route) { rememberScrollState() }
+    var intakeSnapshot by rememberSaveable { mutableStateOf<String?>(null) }
+    var historyEndDate by rememberSaveable { mutableStateOf<String?>(null) }
+    val intake = remember(intakeSnapshot) { intakeSnapshot?.let { Json.decodeFromString<DoseOccurrence>(it) } }
+
+    fun reportDose(dose: DoseOccurrence) {
+        intakeSnapshot = Json.encodeToString(dose)
+    }
+
+    if (demo != null && intake != null) {
+        Surface(Modifier.fillMaxSize()) {
+            DoseIntakeContent(
+                demo = demo,
+                occurrence = intake,
+                modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
+                onClose = { intakeSnapshot = null },
+                onRecorded = { historyEndDate = intake.scheduledDate },
+            )
+        }
+        return
+    }
     val ready = account as? AccountUiState.Ready
     val preferences = ready?.preferences ?: AccessibilityPreferences.Default
     val assignmentList = assignments?.list as? OrganizerAssignmentList.Ready
@@ -120,6 +149,7 @@ internal fun AppNavigation(
     val selectedModelName = selected?.let { assignmentList?.models?.get(it.organizerModelId)?.name }
 
     fun navigate(destination: Destination) {
+        if (route == Destination.History && destination != route) historyEndDate = null
         routeName = destination.name
     }
 
@@ -167,7 +197,7 @@ internal fun AppNavigation(
                         .fillMaxWidth()
                         .windowInsetsPadding(contentInsets)
                         .imePadding()
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(scrollState)
                         .padding(horizontal = 24.dp, vertical = 20.dp)
                         .testTag(route.tag)
                         .semantics { paneTitle = title },
@@ -191,21 +221,50 @@ internal fun AppNavigation(
                                     modifier = Modifier.testTag("plan-assignment-${selected.id}"),
                                 )
                             }
-                            if (preferences.simplifiedMode && demo != null) {
-                                when {
-                                    selected != null -> key(selected.id) { SimplifiedToday(demo, selected.id, onOrganizer) }
-                                    assignments != null && assignmentList == null -> AssignmentListStatus(assignments)
-                                    assignments?.busy == true -> AppLoadingState()
-                                    else -> {
-                                        NoSelectedAssignment()
+                            when {
+                                demo == null -> TodayContent(ready?.profile?.displayName.orEmpty(), onOrganizer)
+                                selected != null -> {
+                                    val displayName = ready?.profile?.displayName
+                                    if (!preferences.simplifiedMode && !displayName.isNullOrBlank()) {
+                                        Text(stringResource(Res.string.today_greeting, displayName), style = MaterialTheme.typography.titleLarge)
+                                    }
+                                    TodayDoseSummary(demo, selected.id, dataRevision, ::reportDose)
+                                    val onPlan = { navigate(Destination.Plan) }
+                                    if (preferences.simplifiedMode) {
                                         TodayOrganizerButton(onOrganizer)
+                                        SecondaryAction(Res.string.plan_open, "today-open-plan", onPlan)
+                                    } else {
+                                        AppActionButton(
+                                            text = stringResource(Res.string.plan_open),
+                                            onClick = onPlan,
+                                            modifier = Modifier.fillMaxWidth().testTag("today-open-plan"),
+                                        )
+                                        SecondaryAction(Res.string.today_open_organizer, "today-open-organizer", onOrganizer)
                                     }
                                 }
-                            } else {
-                                TodayContent(ready?.profile?.displayName.orEmpty(), onOrganizer)
+                                assignments != null && assignmentList == null -> AssignmentListStatus(assignments)
+                                assignments?.busy == true -> AppLoadingState()
+                                else -> {
+                                    NoSelectedAssignment()
+                                    TodayOrganizerButton(onOrganizer)
+                                }
                             }
                             SecondaryAction(Res.string.navigation_settings, "today-open-settings") {
                                 navigate(Destination.Settings)
+                            }
+                        }
+                        Destination.Plan -> when {
+                            assignments != null && assignmentList == null -> AssignmentListStatus(assignments)
+                            assignments?.busy == true -> AppLoadingState()
+                            demo != null && selected != null && assignmentList != null -> {
+                                PlanOrganizerPicker(selected, assignmentList, assignments::select)
+                                planState.SaveableStateProvider("plan") {
+                                    PlanContent(demo, selected, dataRevision, ::reportDose)
+                                }
+                            }
+                            else -> {
+                                NoSelectedAssignment()
+                                TodayOrganizerButton { navigate(Destination.Organizer) }
                             }
                         }
                         Destination.Organizer -> {
@@ -326,10 +385,11 @@ internal fun AppNavigation(
                                 organizerNames = items.associate { it.id to assignmentName(it, assignmentList?.models?.get(it.organizerModelId)?.name) }, revision = dataRevision)
                         }
                         Destination.MedicationSchedule -> Unit
-                        Destination.History -> AppEmptyState(
-                            title = stringResource(Res.string.history_empty_title),
-                            message = stringResource(Res.string.history_empty_message),
-                        )
+                        Destination.History -> if (demo != null) {
+                            IntakeHistoryContent(demo, dataRevision, initialEndDate = historyEndDate)
+                        } else {
+                            Text(stringResource(Res.string.history_live_unavailable))
+                        }
                         Destination.Settings -> SettingsContent(
                             account = account,
                             savingPreferences = savingPreferences,

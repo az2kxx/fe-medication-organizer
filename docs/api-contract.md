@@ -115,6 +115,7 @@ Projekt zakłada publiczny odczyt katalogu oraz uwierzytelnienie i kontrolę dos
 | `GET` | `/api/dose-occurrences/{id}` | Szczegóły wystąpienia dawki |
 | `POST` | `/api/dose-occurrences/{id}/intake` | Zapis deklaracji przyjęcia lub pominięcia |
 | `GET` | `/api/intake?from=YYYY-MM-DD&to=YYYY-MM-DD` | Historia deklaracji |
+| `GET` | `/api/intake?from=YYYY-MM-DD&to=YYYY-MM-DD&include=occurrences` | Widok historii wyłącznie w MOCK na potrzeby FE-15 |
 | `POST` | `/api/users/me/organizers/{id}/preparations` | Rozpoczęcie przygotowania |
 | `GET` | `/api/users/me/organizers/{id}/preparations/current` | Bieżąca sesja przygotowania |
 | `GET` | `/api/preparations/{id}` | Szczegóły sesji |
@@ -270,6 +271,12 @@ Odpowiedź `200 OK`
 }
 ```
 
+### Historia dawek w MOCK
+
+Zakres `from`–`to` dotyczy **planowanej daty dawki** i obejmuje oba końce. Zwykłe `GET /api/intake` zwraca listę zgłoszeń. Zakładka Historia używa roboczego parametru `include=occurrences`, aby otrzymać również dawki bez zgłoszenia oraz odczytać zachowane dane po usunięciu przypisania kasetki. Dotychczasowy plan dzienny wymaga aktywnego przypisania. Parametr opisuje lokalny transport demonstracyjny; sposób integracji LIVE wymaga uzgodnienia z backendem.
+
+Jeden odczyt obejmuje maksymalnie 31 dni. Rekord zawiera `occurrence` z nazwą leku, planowanym terminem i zapisaną ilością oraz jednostką dawki. Opcjonalny `record` to deklaracja przypisana przez `doseOccurrenceId`. `occurredAt` oznacza zadeklarowany czas zdarzenia, a `recordedAt` czas zapisu. Brak deklaracji pozostawia pole `record` puste, również przy statusie planu `MISSED`. [Przykład odpowiedzi](../composeApp/src/androidHostTest/resources/fixtures/history/occurrences-response.json)
+
 ### Zapis deklaracji `POST /api/dose-occurrences/50/intake`
 
 Żądanie
@@ -293,6 +300,8 @@ Odpowiedź `201 Created`
   "recordedAt": "2026-10-30T08:06:00Z"
 }
 ```
+
+W FE-14 użytkownik wybiera jedno wystąpienie dawki. Formularz wysyła `TAKEN` albo `SKIPPED`, lokalną datę i godzinę przelicza na `Instant`, a pustą notatkę pomija w JSON. W MOCK druga próba zapisu dla dawki o statusie innym niż `PENDING` zwraca `409`. Formularz odczytuje wtedy plan tej samej kasetki i daty oraz sprawdza status konkretnego ID. Gdy ten plan zwraca `404` lub `409` po usunięciu albo dezaktywacji kasetki, formularz szuka zgłoszenia dla tego samego ID w historii dnia. Nieudany odczyt można ponowić bez ponownej wysyłki deklaracji. Kontrakt LIVE dla duplikatów, korekt i obsługi czasu czeka na potwierdzenie. [Żądanie MOCK](../composeApp/src/androidHostTest/resources/fixtures/intake/record-intake-request.json) · [Odpowiedź MOCK](../composeApp/src/androidHostTest/resources/fixtures/intake/record-intake-response.json)
 
 ### Aktualizacja przegródki `PATCH /api/preparations/30/compartments/8`
 
