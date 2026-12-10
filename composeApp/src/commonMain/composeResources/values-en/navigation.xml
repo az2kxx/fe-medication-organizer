@@ -32,6 +32,8 @@
     <string name="organizer_open_preparation">Organizer preparation</string>
     <string name="preparation_back_organizer">Back to organizer</string>
     <string name="preparation_empty_title">No preparation started</string>
+    <string name="preparation_live_unavailable">Organizer preparation is currently unavailable in LIVE mode.</string>
+    <string name="medications_live_unavailable">The medication list is currently unavailable in LIVE mode.</string>
     <string name="preparation_empty_message">Check which compartments are ready here.</string>
     <string name="medications_empty_title">No medications listed</string>
     <string name="medications_empty_message">Your medications and their schedules will appear here.</string>
