@@ -318,6 +318,8 @@ Odpowiedź `200 OK`
 
 `8` identyfikuje definicję przegródki, a `100` zapis postępu tej przegródki w sesji. `PREPARED` opisuje przygotowanie, a `TAKEN` deklarację dotyczącą konkretnej dawki.
 
+W trwającej sesji MOCK zmiana zaplanowanej zawartości sprawdzonej przegródki przywraca jej stan `UNCHECKED`. Pozostałe przegródki zachowują swój postęp. Próba zakończenia sesji przed ponownym sprawdzeniem zwraca `409`.
+
 ### Puste listy i dodatkowe stany
 
 Roboczy plan dnia zwraca tablicę. Dzień bez dawek zwraca `[]`. DTO odczytują też `MISSED` w planie i `CANCELLED` w sesji przygotowania. Przykłady sprawdzają dekodowanie. Reguła nadawania `MISSED` i operacja anulowania przygotowania wymagają uzgodnienia. [Pusty plan](../composeApp/src/androidHostTest/resources/fixtures/demo-contract/daily-plan-empty-response.json) · [Plan ze statusem MISSED](../composeApp/src/androidHostTest/resources/fixtures/demo-contract/daily-plan-missed-response.json) · [Sesja CANCELLED](../composeApp/src/androidHostTest/resources/fixtures/demo-contract/preparation-cancelled-response.json)

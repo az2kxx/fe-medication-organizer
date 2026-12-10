@@ -124,6 +124,15 @@ private fun JsonPrimitive.isPositiveDecimal(): Boolean =
 private class DemoState(empty: Boolean) {
     private data class StoredMedication(val summary: Medication, val request: CreateMedication)
     private data class DoseKey(val medicationId: Long, val date: String, val time: String)
+    private data class PreparationDose(
+        val key: DoseKey,
+        val name: String,
+        val amount: JsonPrimitive,
+        val unit: String,
+        val strength: JsonPrimitive?,
+        val strengthUnit: String?,
+        val form: MedicationForm?,
+    )
 
     private var nextId = 1L
     private var nextAssignmentId = backupAssignmentId + 1
@@ -137,6 +146,7 @@ private class DemoState(empty: Boolean) {
     private val occurrences = linkedMapOf<DoseKey, DoseOccurrence>()
     private val intake = mutableListOf<IntakeRecord>()
     private val preparations = mutableMapOf<Long, Preparation>()
+    private val checkedContents = mutableMapOf<Long, Set<PreparationDose>>()
 
     init {
         if (!empty) {
@@ -330,18 +340,45 @@ private class DemoState(empty: Boolean) {
 
     fun currentPreparation(organizerId: Long): Preparation {
         requireActiveAssignment(organizerId)
-        return preparations[organizerId] ?: missing("No demo preparation")
+        val session = preparations[organizerId] ?: missing("No demo preparation")
+        return if (session.status == PreparationStatus.IN_PROGRESS) refreshChecks(session) else session
+    }
+
+    private fun plannedContents(session: Preparation): Map<Long?, Set<PreparationDose>> =
+        plan(session.userOrganizerId, dayOf(session.periodStart), dayOf(session.periodEnd))
+            .groupBy { it.compartmentDefinitionId }
+            .mapValues { (_, doses) ->
+                doses.map { dose ->
+                    val medication = medications.getValue(dose.medicationId).request
+                    PreparationDose(
+                        DoseKey(dose.medicationId, dose.scheduledDate, dose.scheduledTime),
+                        dose.medicationName, dose.doseAmountSnapshot, dose.doseUnitSnapshot,
+                        medication.strengthValue, medication.strengthUnit, medication.form,
+                    )
+                }.toSet()
+            }
+
+    private fun refreshChecks(session: Preparation): Preparation {
+        val contents = plannedContents(session)
+        val compartments = session.compartments.map { progress ->
+            if (progress.status == CompartmentStatus.UNCHECKED ||
+                checkedContents[progress.id] == contents[progress.compartmentDefinitionId].orEmpty()
+            ) progress else {
+                checkedContents.remove(progress.id)
+                progress.copy(status = CompartmentStatus.UNCHECKED, checkedAt = null)
+            }
+        }
+        return session.copy(compartments = compartments).also { preparations[session.userOrganizerId] = it }
     }
 
     fun markCompartment(preparationId: Long, compartmentId: Long, request: UpdateCompartment): CompartmentProgress {
         val session = inProgress(preparationId)
         val index = session.compartments.indexOfFirst { it.compartmentDefinitionId == compartmentId }
         if (index == -1) missing("Unknown compartment for this session")
-        val hasDoses = plan(session.userOrganizerId, dayOf(session.periodStart), dayOf(session.periodEnd))
-            .any { it.compartmentDefinitionId == compartmentId }
+        val contents = plannedContents(session)[compartmentId].orEmpty()
         when (request.status) {
-            CompartmentStatus.PREPARED -> if (!hasDoses) conflict("Compartment has no planned doses")
-            CompartmentStatus.INTENTIONALLY_EMPTY -> if (hasDoses) conflict("Compartment has planned doses")
+            CompartmentStatus.PREPARED -> if (contents.isEmpty()) conflict("Compartment has no planned doses")
+            CompartmentStatus.INTENTIONALLY_EMPTY -> if (contents.isNotEmpty()) conflict("Compartment has planned doses")
             CompartmentStatus.UNCHECKED -> Unit
         }
         val progress = session.compartments[index].copy(
@@ -351,25 +388,18 @@ private class DemoState(empty: Boolean) {
         )
         val compartments = session.compartments.toMutableList()
         compartments[index] = progress
+        if (progress.status == CompartmentStatus.UNCHECKED) checkedContents.remove(progress.id)
+        else checkedContents[progress.id] = contents
         preparations[session.userOrganizerId] = session.copy(compartments = compartments)
         return progress
     }
 
     fun completePreparation(id: Long): Preparation {
-        val session = inProgress(id)
-        val plannedCompartments = plan(session.userOrganizerId, dayOf(session.periodStart), dayOf(session.periodEnd))
-            .mapNotNull(DoseOccurrence::compartmentDefinitionId).toSet()
-        if (session.compartments.any { compartment ->
-                val expected = if (compartment.compartmentDefinitionId in plannedCompartments) {
-                    CompartmentStatus.PREPARED
-                } else {
-                    CompartmentStatus.INTENTIONALLY_EMPTY
-                }
-                compartment.status != expected
-            }
-        ) {
+        val session = refreshChecks(inProgress(id))
+        if (session.compartments.any { it.status == CompartmentStatus.UNCHECKED }) {
             conflict("Check every compartment against the current plan before completing preparation")
         }
+        session.compartments.forEach { checkedContents.remove(it.id) }
         return session.copy(status = PreparationStatus.READY, completedAt = demoNow)
             .also { preparations[session.userOrganizerId] = it }
     }
