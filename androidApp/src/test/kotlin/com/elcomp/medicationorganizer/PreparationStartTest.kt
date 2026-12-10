@@ -45,8 +45,9 @@ class PreparationStartTest {
 
         composeRule.onNodeWithTag("preparation-start").performScrollTo().performClick()
 
-        waitFor("preparation-in-progress")
-        composeRule.onNodeWithText("Sprawdzono 0 z 14 przegródek.").performScrollTo().assertIsDisplayed()
+        // A confirmed start continues straight into the compartment wizard (FE-17).
+        waitFor("wizard-progress")
+        composeRule.onNodeWithTag("wizard-progress").assertTextEquals("Sprawdzono 0 z 14 przegródek")
         composeRule.onNodeWithTag("preparation-start").assertDoesNotExist()
         val session = runBlocking { requireNotNull(services.demo).currentPreparation(1) }
         assertEquals(1L, session.userOrganizerId)

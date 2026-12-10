@@ -67,7 +67,7 @@ internal suspend fun startOrExplain(start: suspend () -> Unit): StartNotice? = t
  * Starts a preparation cycle for the selected assignment or resumes the one in progress (FE-16).
  * The start is posted for the assignment ID, never the model ID, and runs through [mutate] so leaving the screen
  * does not cancel it. Any conflict or lost response is settled by reading the current session again.
- * [onOpenSession] opens the compartment wizard (FE-17); while it is null the screen shows the progress only.
+ * A session in progress continues in [PreparationWizard] (FE-17), which also opens right after a confirmed start.
  */
 @Composable
 internal fun PreparationContent(
@@ -77,10 +77,10 @@ internal fun PreparationContent(
     busy: Boolean,
     mutate: suspend (suspend () -> Unit) -> Unit,
     revision: Long,
-    onOpenSession: ((Preparation) -> Unit)? = null,
 ) {
     var reads by remember(assignment.id) { mutableIntStateOf(0) }
     var notice by remember(assignment.id) { mutableStateOf<StartNotice?>(null) }
+    var wizardOpen by rememberSaveable(assignment.id) { mutableStateOf(false) }
 
     Text(
         stringResource(Res.string.assignment_preparation_for, assignmentName(assignment, modelName)),
@@ -96,17 +96,26 @@ internal fun PreparationContent(
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("preparation-notice"),
         )
     }
+    if (wizardOpen) {
+        // Outside the revision key: the wizard's own writes publish revisions and must not restart it.
+        PreparationWizard(demo, assignment.id, assignment.organizerModelId, busy, mutate) {
+            wizardOpen = false
+            reads++
+        }
+        return
+    }
     key(demo, assignment.id, assignment.organizerModelId, revision, reads) {
         LoadContent(load = { demo.organizerModel(assignment.organizerModelId) to demo.currentPreparationOrNull(assignment.id) }) {
                 (model, session) ->
             when (session?.status) {
-                PreparationStatus.IN_PROGRESS -> InProgressSession(session, onOpenSession)
+                PreparationStatus.IN_PROGRESS -> InProgressSession(session) { wizardOpen = true }
                 PreparationStatus.READY, PreparationStatus.CANCELLED, null -> {
                     if (session != null) PreviousSession(session)
                     StartForm(demo, assignment, model, busy) { request ->
                         notice = null
                         try {
                             notice = startOrExplain { mutate { demo.startPreparation(request, assignment.id) } }
+                            if (notice == null) wizardOpen = true
                         } finally {
                             // Settle the outcome from the account, never with a second POST.
                             reads++
@@ -125,7 +134,7 @@ private suspend fun DemoRepository.currentPreparationOrNull(organizerId: Long): 
 }
 
 @Composable
-private fun InProgressSession(session: Preparation, onOpenSession: ((Preparation) -> Unit)?) {
+private fun InProgressSession(session: Preparation, onResume: () -> Unit) {
     val checked = session.compartments.count { it.status != CompartmentStatus.UNCHECKED }
     SessionCard(Modifier.testTag("preparation-in-progress")) {
         Text(
@@ -138,15 +147,11 @@ private fun InProgressSession(session: Preparation, onOpenSession: ((Preparation
             stringResource(Res.string.preparation_progress, checked, session.compartments.size),
             modifier = Modifier.testTag("preparation-progress"),
         )
-        if (onOpenSession != null) {
-            AppActionButton(
-                text = stringResource(Res.string.preparation_resume),
-                onClick = { onOpenSession(session) },
-                modifier = Modifier.fillMaxWidth().testTag("preparation-resume"),
-            )
-        } else {
-            Text(stringResource(Res.string.preparation_wizard_pending), style = MaterialTheme.typography.bodyMedium)
-        }
+        AppActionButton(
+            text = stringResource(Res.string.preparation_resume),
+            onClick = onResume,
+            modifier = Modifier.fillMaxWidth().testTag("preparation-resume"),
+        )
     }
 }
 

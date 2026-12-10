@@ -3,7 +3,6 @@
     <string name="preparation_period">Period: %1$s – %2$s</string>
     <string name="preparation_progress">%1$d of %2$d compartments checked.</string>
     <string name="preparation_resume">Resume preparation</string>
-    <string name="preparation_wizard_pending">Progress is saved to your account. Step-by-step compartment checks will arrive in the next version.</string>
     <string name="preparation_ready_for">The organizer is ready for %1$s – %2$s. You can start a new cycle.</string>
     <string name="preparation_cancelled">The previous preparation was cancelled. You can start a new one.</string>
     <string name="preparation_start_title">New preparation</string>

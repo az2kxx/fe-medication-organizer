@@ -300,6 +300,8 @@ FE-16 wysyła `POST /api/users/me/organizers/{id}/preparations` z identyfikatore
 
 Przy wejściu i po każdej próbie startu klient czyta `GET …/preparations/current`. `404` oznacza brak sesji. `IN_PROGRESS` można wznowić, a `READY` i `CANCELLED` pozwalają zacząć nowy cykl. Gdy sesja jest już w toku, MOCK zwraca `409`. Klient nie ponawia wtedy `POST`, tylko pokazuje istniejącą sesję. To samo robi po utraconej odpowiedzi.
 
+Kreator FE-17 wysyła `PATCH /api/preparations/{id}/compartments/{compartmentId}`, gdzie `compartmentId` to `CompartmentDefinition.id`, a nie `id` rekordu postępu. W przykładzie `/compartments/8` odpowiedź ma `compartmentDefinitionId: 8` i `id: 100`. Klient wysyła `PREPARED` tylko dla przegródki z dawkami w planie okresu, a `INTENTIONALLY_EMPTY` tylko dla pustej. `UNCHECKED` cofa sprawdzenie. `POST /api/preparations/{id}/complete` zwraca `READY` z `completedAt`, a przy niezgodności z aktualnym planem `409`. Dawki z `compartmentDefinitionId` spoza sesji lub równym `null` nie wymagają sprawdzenia i nie blokują `READY`.
+
 Do uzgodnienia z backendem: pełny kształt `Preparation` (postęp przegródek w odpowiedzi startu i `current`), reguła okresu względem `daysCovered`, odpowiedź `current` dla zakończonej sesji (`READY` czy `404`) i kod błędu dla drugiego startu.
 
 ### Aktualizacja przegródki `PATCH /api/preparations/30/compartments/8`
