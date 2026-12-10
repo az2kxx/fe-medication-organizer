@@ -26,7 +26,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.elcomp.medicationorganizer.core.network.ApiException
 import com.elcomp.medicationorganizer.core.ui.AppErrorState
 import com.elcomp.medicationorganizer.core.ui.AppSubmitButton
 import com.elcomp.medicationorganizer.features.profile.data.AccessibilityPreferences
@@ -35,43 +34,51 @@ import com.elcomp.medicationorganizer.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 internal sealed interface AccountUiState {
-    data object Unavailable : AccountUiState
-    data object Loading : AccountUiState
-    data object Failed : AccountUiState
+    val preferences: AccessibilityPreferences
+
+    data class Loading(override val preferences: AccessibilityPreferences = AccessibilityPreferences.Default) : AccountUiState
+    data class Failed(override val preferences: AccessibilityPreferences) : AccountUiState
 
     data class Ready(
-        val profile: ProfileResponse,
-        val preferences: AccessibilityPreferences,
+        val profile: ProfileResponse?,
+        override val preferences: AccessibilityPreferences,
+        val preferencesSaveFailed: Boolean = false,
     ) : AccountUiState
 }
 
-private val preferencesDraftSaver = listSaver<AccessibilityPreferences, Any>(
-    save = { listOf(it.simplifiedMode, it.textScale, it.highContrast) },
-    restore = {
-        AccessibilityPreferences(
-            simplifiedMode = it[0] as Boolean,
-            textScale = it[1] as Int,
-            highContrast = it[2] as Boolean,
-        )
-    },
-)
+internal fun preferencesDraftSaver(current: AccessibilityPreferences) =
+    listSaver<AccessibilityPreferences, Any>(
+        save = { draft ->
+            listOf(
+                current.simplifiedMode, current.textScale, current.highContrast,
+                draft.simplifiedMode, draft.textScale, draft.highContrast,
+            )
+        },
+        restore = { saved ->
+            // rememberSaveable inputs are reset on recomposition, but not checked on restoration.
+            if (saved.size == 6 && saved[0] == current.simplifiedMode &&
+                saved[1] == current.textScale && saved[2] == current.highContrast
+            ) {
+                AccessibilityPreferences(saved[3] as Boolean, saved[4] as Int, saved[5] as Boolean)
+            } else current
+        },
+    )
 
 @Composable
 internal fun AccessibilitySettings(
     current: AccessibilityPreferences,
+    scaleRange: IntRange,
     isSaving: Boolean,
-    onSave: suspend (AccessibilityPreferences) -> Unit,
+    saveFailed: Boolean,
+    onSave: suspend (AccessibilityPreferences) -> Boolean,
 ) {
-    var draft by rememberSaveable(current, stateSaver = preferencesDraftSaver) { mutableStateOf(current) }
-    var saving by remember { mutableStateOf(false) }
+    val saver = remember(current) { preferencesDraftSaver(current) }
+    var draft by rememberSaveable(current, stateSaver = saver) { mutableStateOf(current) }
     var saved by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
-    val busy = saving || isSaving
 
     fun update(value: AccessibilityPreferences) {
         draft = value
         saved = false
-        failed = false
     }
 
     Text(
@@ -82,14 +89,14 @@ internal fun AccessibilitySettings(
     PreferenceSwitch(
         label = stringResource(Res.string.preferences_simplified),
         checked = draft.simplifiedMode,
-        enabled = !busy,
+        enabled = !isSaving,
         tag = "preferences-simplified",
         onChange = { update(draft.copy(simplifiedMode = it)) },
     )
     PreferenceSwitch(
         label = stringResource(Res.string.preferences_high_contrast),
         checked = draft.highContrast,
-        enabled = !busy,
+        enabled = !isSaving,
         tag = "preferences-high-contrast",
         onChange = { update(draft.copy(highContrast = it)) },
     )
@@ -99,18 +106,18 @@ internal fun AccessibilitySettings(
         style = MaterialTheme.typography.titleMedium,
     )
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (percent in 100..200 step 25) {
+        for (percent in scaleRange step 25) {
             FilterChip(
                 selected = draft.textScale == percent,
                 onClick = { update(draft.copy(textScale = percent)) },
                 label = { Text(stringResource(Res.string.preferences_percent, percent)) },
                 modifier = Modifier.heightIn(min = 56.dp).testTag("preferences-text-$percent"),
-                enabled = !busy,
+                enabled = !isSaving,
             )
         }
     }
 
-    if (failed) {
+    if (saveFailed) {
         AppErrorState(message = stringResource(Res.string.preferences_save_failed))
     }
     if (saved) {
@@ -121,20 +128,9 @@ internal fun AccessibilitySettings(
     }
     AppSubmitButton(
         text = stringResource(Res.string.preferences_save),
-        enabled = draft != current && !busy,
-        isSaving = busy,
-        onSubmit = {
-            saving = true
-            failed = false
-            try {
-                onSave(draft)
-                saved = true
-            } catch (_: ApiException) {
-                failed = true
-            } finally {
-                saving = false
-            }
-        },
+        enabled = draft != current && !isSaving,
+        isSaving = isSaving,
+        onSubmit = { saved = onSave(draft) },
         modifier = Modifier.fillMaxWidth().testTag("preferences-save"),
     )
 }

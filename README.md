@@ -72,7 +72,7 @@ Aplikacja domyślnie uruchamia się w `MOCK` ze scenariuszem `NORMAL`. Interfejs
 
 Sesja `MOCK` istnieje w pamięci procesu. `LIVE` przechowuje token i czas wygaśnięcia w bezpiecznym magazynie platformy. Po ponownym uruchomieniu aplikacja może przywrócić ważną sesję dla tego samego adresu API. Wylogowanie, wygaśnięcie sesji lub odpowiedź `401` z chronionej trasy kieruje do logowania. [Obsługa sesji](docs/architecture.md#obsługa-sesji)
 
-Edycja nazwy profilu i zapis trzech preferencji dostępności działają w `MOCK`. Po ponownym uruchomieniu preferencje wracają po zalogowaniu na wbudowane konto demo. W `LIVE` Ustawienia udostępniają wylogowanie. Integracja profilu i preferencji czeka na potwierdzenie tras backendu. [Kontrakt API](docs/api-contract.md#roboczy-profil-i-preferencje-w-mock)
+W obu trybach **Dzisiaj → Ustawienia** pozwala zapisać tryb uproszczony, kontrast i skalę tekstu. W `LIVE` ustawienia należą do zalogowanego konta. Na nowym koncie aplikacja tworzy preferencje przy pierwszym odczycie. Aby sprawdzić zapis, zmień jedno ustawienie, zapisz je i uruchom ponownie aplikację z tym samym adresem API. W `MOCK` ustawienia wbudowanego konta demo są przechowywane na urządzeniu. Edycja nazwy profilu działa w `MOCK`. [Kontrakt API](docs/api-contract.md)
 
 Parametry startowe poniżej działają w konfiguracji `Debug`. W `LIVE` podaj sam origin, np. `https://api.example.com`. Repozytorium dodaje ścieżkę `/api`. Z lokalnym backendem połączysz się przez HTTP pod adresami z przykładów. Dla zdalnego backendu użyj HTTPS.
 
