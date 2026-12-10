@@ -48,6 +48,18 @@ internal fun assignmentName(item: UserOrganizer, modelName: String?): String =
     item.displayName ?: modelName ?: stringResource(Res.string.assignment_unnamed)
 
 @Composable
+internal fun OrganizerAssignmentList.Ready.scheduleAssignmentNames(): Map<Long, String> {
+    val names = items.filter { it.active }.associate { item ->
+        item.id to assignmentName(item, models[item.organizerModelId]?.name)
+    }
+    val counts = names.values.groupingBy { it }.eachCount()
+    return names.mapValues { (id, name) ->
+        if (counts.getValue(name) == 1) name
+        else stringResource(Res.string.schedule_assignment_with_number, name, id)
+    }
+}
+
+@Composable
 internal fun AssignmentListStatus(state: OrganizerAssignmentState) {
     when (state.list) {
         OrganizerAssignmentList.Loading -> AppLoadingState()

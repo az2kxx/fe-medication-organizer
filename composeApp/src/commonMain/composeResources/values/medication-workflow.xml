@@ -16,6 +16,7 @@
     <string name="medication_deactivate">Dezaktywuj wpis</string>
     <string name="medication_deactivate_explanation">Przyszłe oczekujące dawki znikną z planu. Dotychczasowe potwierdzenia zostaną zachowane.</string>
     <string name="schedule_organizer">Kasetka: %1$s</string>
+    <string name="schedule_assignment_with_number">%1$s (nr %2$d)</string>
     <string name="schedule_no_organizer_title">Najpierw przypisz kasetkę</string>
     <string name="schedule_no_organizer_message">W zakładce Kasetka wybierz model i przypisz go do konta. Potem wróć do harmonogramu.</string>
     <string name="schedule_not_set">Nie ma jeszcze harmonogramu. Wybierz „Harmonogram leku”, aby dodać dni i godziny.</string>

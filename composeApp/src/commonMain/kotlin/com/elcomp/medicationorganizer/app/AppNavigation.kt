@@ -59,6 +59,7 @@ import com.elcomp.medicationorganizer.features.organizers.presentation.Organizer
 import com.elcomp.medicationorganizer.features.organizers.presentation.SelectedOrganizerModel
 import com.elcomp.medicationorganizer.features.organizers.presentation.SelectedOrganizerPreparation
 import com.elcomp.medicationorganizer.features.organizers.presentation.assignmentName
+import com.elcomp.medicationorganizer.features.organizers.presentation.scheduleAssignmentNames
 import com.elcomp.medicationorganizer.features.profile.data.AccessibilityPreferences
 import com.elcomp.medicationorganizer.features.profile.presentation.AccessibilitySettings
 import com.elcomp.medicationorganizer.features.profile.presentation.AccountUiState
@@ -152,11 +153,11 @@ internal fun AppNavigation(
                 if (route == Destination.MedicationSchedule && demo != null && medicationId != null) {
                     Column(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(contentInsets).testTag(route.tag)) {
                         val items = assignmentList?.items.orEmpty()
-                        val names = items.associate { it.id to assignmentName(it, assignmentList?.models?.get(it.organizerModelId)?.name) }
                         if (assignments != null && assignmentList == null) {
                             AssignmentListStatus(assignments)
                             SecondaryAction(Res.string.medication_back, "schedule-back-loading") { navigate(Destination.MedicationDetails) }
                         } else {
+                            val names = assignmentList?.scheduleAssignmentNames().orEmpty()
                             MedicationScheduleContent(demo, medicationId!!, items, names, selected?.id, mutations.busy, mutations::run,
                                 onSaved = { navigate(Destination.MedicationDetails) }, onBack = { navigate(Destination.MedicationDetails) })
                         }
@@ -323,7 +324,7 @@ internal fun AppNavigation(
                             MedicationDetailsContent(demo, medicationId!!, mutations.busy, mutations::run,
                                 onSchedule = { id -> medicationId = id; navigate(Destination.MedicationSchedule) },
                                 onBack = { navigate(Destination.Medications) }, organizers = items,
-                                organizerNames = items.associate { it.id to assignmentName(it, assignmentList?.models?.get(it.organizerModelId)?.name) }, revision = dataRevision)
+                                organizerNames = assignmentList?.scheduleAssignmentNames().orEmpty(), revision = dataRevision)
                         }
                         Destination.MedicationSchedule -> Unit
                         Destination.History -> AppEmptyState(
