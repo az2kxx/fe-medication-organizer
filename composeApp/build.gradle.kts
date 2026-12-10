@@ -57,6 +57,7 @@ kotlin {
         }
         getByName("androidHostTest").dependencies {
             implementation(kotlin("test-junit"))
+            implementation(libs.kotlinx.coroutines.test)
         }
     }
 }
