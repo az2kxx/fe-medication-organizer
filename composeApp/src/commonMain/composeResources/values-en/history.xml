@@ -1,0 +1,27 @@
+<resources>
+    <string name="history_range">Date range %1$s – %2$s</string>
+    <string name="history_demo_day">Demo reference date: %1$s</string>
+    <string name="history_after_demo_day">From the demo reference date (%1$s), unreported dose details may change when the plan is edited.</string>
+    <string name="history_show_more">Show more doses</string>
+    <string name="history_recent">Last 7 days by device date</string>
+    <string name="history_change_range">Change date range</string>
+    <string name="history_choose_range">Range by scheduled dose date</string>
+    <string name="history_from">From (YYYY-MM-DD)</string>
+    <string name="history_to">To (YYYY-MM-DD)</string>
+    <string name="history_apply">Show history</string>
+    <string name="history_invalid_from">Enter a valid start date in YYYY-MM-DD format.</string>
+    <string name="history_invalid_to">Enter a valid end date in YYYY-MM-DD format.</string>
+    <string name="history_range_too_long">Choose a date range of up to %1$d days.</string>
+    <string name="history_no_doses">No doses in this period</string>
+    <string name="history_try_range">Choose a different date range.</string>
+    <string name="history_planned">Scheduled: %1$s, %2$s</string>
+    <string name="history_amount">Dose: %1$s %2$s</string>
+    <string name="history_missed">Past due according to plan</string>
+    <string name="history_plan_taken">Taken according to plan</string>
+    <string name="history_plan_skipped">Skipped according to plan</string>
+    <string name="history_no_report">No report</string>
+    <string name="history_occurred">Event time: %1$s</string>
+    <string name="history_recorded">Recorded at: %1$s</string>
+    <string name="history_note">Note: %1$s</string>
+    <string name="history_live_unavailable">History is available in demo mode.</string>
+</resources>

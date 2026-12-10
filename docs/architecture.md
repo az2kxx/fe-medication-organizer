@@ -50,6 +50,18 @@ Zapis przekazuje kompletny, zwalidowany payload jednokrotnie. Pola, dodawanie/us
 
 Pełne szczegóły leku oraz statusy pochodzą z repozytorium. Edycja zachowuje dokładną liczbę dziesiętną dawki, a PATCH jawnie wysyła również wyczyszczone pola opcjonalne. Zawieszenie/dezaktywacja usuwa oczekujące dawki zgodnie z polityką MOCK z #34; zarejestrowane dawki i historia nie są przepisywane. Przypisanie kasetki jest wersjonowane razem z harmonogramem, więc przeniesienie przyszłych reguł nie przenosi wstecz wcześniejszych dawek. Klient pokazuje neutralny brak przegródki zamiast tworzyć mapowanie. Pozostałe ekrany MVP zachowują własne tickety.
 
+## Potwierdzenie pojedynczej dawki FE-14
+
+Ekran Dzisiaj i plan po wybraniu „Dzisiaj” śledzą lokalną datę urządzenia także po północy, zmianie strefy lub wznowieniu aplikacji. Ręcznie wybrany dzień pozostaje wybrany. Ekran Dzisiaj otwiera formularz dla najbliższej oczekującej dawki. W planie dnia i tygodnia użytkownik może wybrać dowolną oczekującą dawkę. Nawigacja zachowuje jej ID i dane z wybranego wiersza przez cały zapis. Po zamknięciu formularza użytkownik wraca do miejsca, z którego go otworzył. Zapis w sesji MOCK aktualizuje `demoRevision`, więc plan i Historia odczytują bieżące statusy. [Plan FE-13](https://github.com/az2kxx/fe-medication-organizer/issues/13)
+
+Użytkownik wybiera „Przyjęto” lub „Pominięto” i oddzielnie zatwierdza zapis. Domyślny czas pochodzi z urządzenia w chwili otwarcia formularza. Przy edycji formularz odrzuca nieistniejącą lub niejednoznaczną godzinę lokalną. Każdy zapis dotyczy jednego ID wystąpienia. Po odtworzeniu formularza podczas zapisu można sprawdzić status dawki. Formularz zachowuje datę, godzinę i notatkę. [Roboczy kontrakt i przykłady](api-contract.md#zapis-deklaracji-post-apidose-occurrences50intake)
+
+## Historia dawek FE-15
+
+Zakładka Historia odczytuje dane wszystkich kasetek bieżącej sesji MOCK. Wiersz reprezentuje jedno wystąpienie dawki. Pokazuje zapisaną w nim nazwę, ilość, jednostkę i planowany termin. Deklaracja użytkownika dodaje czas zdarzenia, jeśli go podano, czas zapisu i opcjonalną notatkę. Czasy deklaracji mają oznaczenie UTC. Po udanym zapisie `demoRevision` odświeża otwartą historię.
+
+Historia domyślnie pokazuje ostatnie siedem dni według lokalnej daty urządzenia. Po zgłoszeniu dawki z planu zakres przy pierwszym wejściu kończy się jej planowaną datą. Użytkownik może zmienić okres ręcznie lub wrócić do ostatnich siedmiu dni. Odczyt zachowuje dane obowiązujące przed dniem symulacji, również przy pierwszym otwarciu danego okresu po edycji leku. Od dnia symulacji oczekujące dawki mogą ulec przeliczeniu. Zgłoszone dawki zachowują dane także po dezaktywacji leku lub usunięciu przypisania kasetki. [Roboczy kontrakt historii](api-contract.md#historia-dawek-w-mock)
+
 ## Obsługa sesji
 
 Rejestracja tworzy konto i kieruje do logowania z uzupełnionym adresem e-mail. Dopiero logowanie otwiera sesję. Klient wylicza jej wygaśnięcie z `expiresInSeconds` i dodaje `Authorization: Bearer` do żądań wymagających sesji. W trybie `MOCK` fikcyjny token trafia wyłącznie do lokalnego transportu.

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plan_title">Dose plan</string>
+    <string name="plan_open">Open dose plan</string>
+    <string name="plan_day">Day</string>
+    <string name="plan_week">Week</string>
+    <string name="plan_previous_day">Previous day</string>
+    <string name="plan_next_day">Next day</string>
+    <string name="plan_previous_week">Previous week</string>
+    <string name="plan_next_week">Next week</string>
+    <string name="plan_week_range">%1$s – %2$s</string>
+    <string name="plan_weekday_date">%1$s, %2$s</string>
+    <string name="plan_no_doses">No doses scheduled for this day.</string>
+    <string name="plan_quantity">%1$s %2$s</string>
+    <string name="plan_compartment_assigned">Compartment assigned</string>
+    <string name="plan_layout_failed">Could not load the compartment labels.</string>
+</resources>
