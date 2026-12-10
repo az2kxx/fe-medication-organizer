@@ -5,6 +5,7 @@ import com.elcomp.medicationorganizer.features.organizers.data.AssignOrganizerRe
 import com.elcomp.medicationorganizer.features.organizers.data.UpdateOrganizerAssignment
 import com.elcomp.medicationorganizer.features.organizers.data.UserOrganizer
 import com.elcomp.medicationorganizer.features.organizers.data.dto.OrganizerModelDetails
+import com.elcomp.medicationorganizer.features.organizers.data.dto.UserOrganizerResponse
 import com.elcomp.medicationorganizer.features.organizers.data.dto.toSummary
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
@@ -28,6 +29,10 @@ internal class DemoRoutes(private val empty: Boolean = false) {
         state = DemoState(empty)
     }
 
+    fun assignedOrganizers(userId: Long): List<UserOrganizerResponse> = state.listAssignments().map {
+        UserOrganizerResponse(it.id, userId, it.organizerModelId, it.displayName, it.active, it.isDefault, it.assignedAt)
+    }
+
     suspend fun MockRequestHandleScope.handle(request: HttpRequestData): HttpResponseData {
         val path = request.url.encodedPath
         val segments = path.split('/')
@@ -46,6 +51,7 @@ internal class DemoRoutes(private val empty: Boolean = false) {
                         .map(OrganizerModelDetails::toSummary),
                 )
                 "GET /api/organizer-models/{id}" -> json(DemoCatalog.model(id()) ?: missing("Unknown demo model"))
+                "GET /api/organizers/{id}" -> json(DemoCatalog.layout(id()) ?: missing("Unknown demo organizer"))
                 "GET /api/users/me/organizers" -> json(state.listAssignments())
                 "GET /api/users/me/organizers/{id}" -> json(state.assignment(id()))
                 "POST /api/users/me/organizers" -> json(state.assignOrganizer(request.decode()), HttpStatusCode.Created)

@@ -69,6 +69,9 @@ internal class ApiClient(
         requiresSession: Boolean = false,
     ): Response = request(HttpMethod.Patch, path, body, requiresSession)
 
+    suspend fun patch(path: String, requiresSession: Boolean = false): Unit =
+        request<Unit, Unit>(HttpMethod.Patch, path, null, requiresSession)
+
     suspend fun delete(path: String, requiresSession: Boolean = false): Unit =
         request<Unit, Unit>(HttpMethod.Delete, path, null, requiresSession)
 

@@ -1,0 +1,16 @@
+{
+  "id": 903,
+  "productCode": "example-1x2",
+  "name": "Model testowy dzienny",
+  "daysCovered": 1,
+  "compartmentsPerDay": 2,
+  "description": "Dwie przegródki bez dnia tygodnia.",
+  "qrCode": null,
+  "active": true,
+  "createdAt": "2026-11-20T09:00:00Z",
+  "updatedAt": "2026-11-20T09:00:00Z",
+  "compartments": [
+    {"id": 1026, "positionIndex": 0, "dayOfWeek": null, "timeOfDay": "MORNING", "timeFrom": null, "timeTo": null},
+    {"id": 1098, "positionIndex": 1, "dayOfWeek": null, "timeOfDay": null, "timeFrom": null, "timeTo": null}
+  ]
+}

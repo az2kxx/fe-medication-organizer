@@ -121,6 +121,12 @@ W `NORMAL` zaloguj fikcyjne konto przez `services.signIn(LoginRequest(...))` prz
 
 Wylogowanie przywraca przypisania kasetek, roboczy plan, przygotowanie i historię do stanu początkowego. Konto utworzone w bieżącej instancji `AppServices` zachowuje profil i preferencje do ponownego zalogowania w tej instancji. Preferencje wbudowanego konta `alex@example.com` host zapisuje na urządzeniu. `resetDemo()` przywraca początkową listę kont i domyślne preferencje. Instancję utworzoną bezpośrednio w teście zwolnij po sprawdzeniu przez `close()`.
 
+### Cyfrowa kasetka
+
+Wybierz **Wypróbuj demo → Kasetka → Otwórz przegródki**. W widoku **Cała kasetka** otwórz poniedziałkową przegródkę poranną. W domyślnym planie demonstracyjnym zobaczysz lek o 08:00. Otwórz wieczorną przegródkę, a potem przełącz **Dzień**, żeby obejrzeć układ dla jednej daty.
+
+W LIVE wybierz **Kasetka → Dodaj kasetkę**, wybierz model, wpisz opcjonalną nazwę i naciśnij **Przypisz kasetkę**. Możesz przypisać ten sam model drugi raz jako osobny egzemplarz. Zaznacz kasetkę i wybierz **Ustaw jako domyślną**. Po wylogowaniu i ponownym zalogowaniu sprawdź, która kasetka ma oznaczenie „domyślna”. Przycisk **Wyczyść wybór domyślnej kasetki** zachowuje oba przypisania. [Kontrakt przypisań LIVE](docs/api-contract.md#przypisywanie-kasetki-w-live-fe-21)
+
 ### Przypisania kasetek w demo
 
 1. Na symulatorze iOS uruchom `iosApp` w domyślnym `MOCK` i wybierz **Wypróbuj demo**. Otwórz **Kasetka → Zarządzaj kasetkami**. Użyj zapasowej kasetki i sprawdź jej nazwę oraz podsumowanie układu w zakładce Kasetka. W **Przygotowaniu kasetki** sprawdź nazwę tego samego przypisania.

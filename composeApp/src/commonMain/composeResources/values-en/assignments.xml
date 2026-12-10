@@ -38,4 +38,9 @@
     <string name="assignment_preparation_load_failed">Could not load preparation for this organizer.</string>
     <string name="assignment_preparation_in_progress">Preparation in progress</string>
     <string name="assignment_preparation_ready">Organizer ready</string>
+    <string name="live_default_label">%1$s · default</string>
+    <string name="live_clear_default">Clear default organizer</string>
+    <string name="live_assign_model">Assign organizer</string>
+    <string name="live_write_unconfirmed">The change could not be confirmed. Check the current list of organizers before submitting again.</string>
+    <string name="live_name_too_long">The organizer name can contain up to 255 characters.</string>
 </resources>
