@@ -108,6 +108,7 @@ internal fun AppNavigation(
 ) {
     val mutationScope = rememberCoroutineScope()
     val mutations = remember(mutationScope) { MutationRunner(mutationScope) }
+    val profileSave = remember(mutationScope) { MutationRunner(mutationScope) }
     var medicationId by rememberSaveable { mutableStateOf<Long?>(null) }
     var routeName by rememberSaveable { mutableStateOf(Destination.Today.name) }
     var editingAssignmentId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -344,9 +345,10 @@ internal fun AppNavigation(
                                     email = ready.profile.email,
                                     initialName = ready.profile.displayName.orEmpty(),
                                     onSave = { name ->
-                                        onSaveDisplayName(name)
+                                        profileSave.run { onSaveDisplayName(name) }
                                         navigate(Destination.Settings)
                                     },
+                                    saving = profileSave.busy,
                                 )
                             }
                             SecondaryAction(Res.string.navigation_back_settings, "navigation-back-settings") {

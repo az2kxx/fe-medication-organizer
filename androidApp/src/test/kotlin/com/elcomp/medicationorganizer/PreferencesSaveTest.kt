@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -17,6 +18,7 @@ import com.elcomp.medicationorganizer.features.profile.data.DemoPreferencesStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -66,6 +68,33 @@ class PreferencesSaveTest {
             waitFor("screen-settings")
             composeRule.onNodeWithText("Nazwa wyświetlana: Nowa nazwa").performScrollTo().assertExists()
             composeRule.onNodeWithTag("preferences-high-contrast").performScrollTo().assertIsOn().assertIsEnabled()
+        }
+
+    @Test
+    fun leavingProfileDuringSaveUpdatesTheNameInSettingsAndInTheRepository() =
+        withDelayedStore { services, store ->
+            // The pending preferences write holds the mock's request lock until we release it.
+            startContrastSave(store)
+            composeRule.onNodeWithTag("navigation-open-profile").performScrollTo().performClick()
+            waitFor("profile-name")
+            composeRule.onNodeWithTag("profile-name").performTextReplacement("Alicja")
+            composeRule.onNodeWithTag("profile-submit").performScrollTo().performClick()
+            composeRule.onNodeWithTag("profile-submit").assertIsNotEnabled()
+            composeRule.onNodeWithTag("navigation-back-settings").performScrollTo().performClick()
+            waitFor("screen-settings")
+
+            composeRule.onNodeWithTag("navigation-open-profile").performScrollTo().performClick()
+            waitFor("profile-name")
+            composeRule.onNodeWithTag("profile-name").assertIsNotEnabled()
+            composeRule.onNodeWithTag("profile-submit").assertIsNotEnabled()
+            composeRule.runOnIdle { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
+            waitFor("screen-settings")
+            store.finishWrite.complete(Unit)
+            val profile = runBlocking { withTimeout(5_000) { requireNotNull(services.profile).profile() } }
+            assertEquals("Alicja", profile.displayName)
+            composeRule.waitUntil(5_000) {
+                composeRule.onAllNodes(hasText("Nazwa wyświetlana: Alicja")).fetchSemanticsNodes().isNotEmpty()
+            }
         }
 
     private fun withDelayedStore(test: (AppServices, DelayedPreferencesStore) -> Unit) {

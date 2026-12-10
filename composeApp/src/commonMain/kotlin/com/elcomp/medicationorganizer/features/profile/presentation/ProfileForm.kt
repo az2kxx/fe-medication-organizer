@@ -24,10 +24,14 @@ import org.jetbrains.compose.resources.stringResource
 private const val maxDisplayNameLength = 32
 
 @Composable
-internal fun ProfileForm(email: String, initialName: String, onSave: suspend (String) -> Unit) {
+internal fun ProfileForm(
+    email: String,
+    initialName: String,
+    saving: Boolean,
+    onSave: suspend (String) -> Unit,
+) {
     var draft by rememberSaveable(initialName) { mutableStateOf(initialName) }
     var submitted by rememberSaveable { mutableStateOf(false) }
-    var saving by remember { mutableStateOf(false) }
     var rejected by remember { mutableStateOf(false) }
     var saveFailed by remember { mutableStateOf(false) }
     val normalizedName = draft.trim()
@@ -60,19 +64,17 @@ internal fun ProfileForm(email: String, initialName: String, onSave: suspend (St
             onSubmit = {
                 submitted = true
                 if (error == null) {
-                    saving = true
                     saveFailed = false
                     try {
                         onSave(normalizedName)
                     } catch (failure: ApiException) {
                         if (failure.error == ApiError.INVALID_REQUEST) rejected = true
                         else saveFailed = true
-                    } finally {
-                        saving = false
                     }
                 }
             },
             modifier = Modifier.fillMaxWidth().testTag("profile-submit"),
+            isSaving = saving,
         )
     }
 }
