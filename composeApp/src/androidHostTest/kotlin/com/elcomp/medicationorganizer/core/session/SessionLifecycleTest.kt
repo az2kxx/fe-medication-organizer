@@ -27,11 +27,15 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -81,6 +85,59 @@ class SessionLifecycleTest {
         } finally {
             monitor.cancelAndJoin()
         }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun wakingTheAppAfterTheDeadlineExpiresTheCurrentSessionWithoutARequest() = runTest {
+        val clock = TestClock()
+        val store = TestStore()
+        val manager = SessionManager(origin, store, clock)
+        manager.signIn { TokenResponse("first-token", 60) }
+        backgroundScope.launch { manager.monitorExpiry() }
+        runCurrent()
+
+        // A delayed device notification for the old session must check the replacement's deadline.
+        clock.instant += 61.seconds
+        manager.signIn { TokenResponse("second-token", 3_600) }
+        manager.onDeviceTimeChanged()
+        runCurrent()
+        assertEquals("second-token", manager.requireSession().token)
+
+        clock.instant += 3_600.seconds
+        manager.onDeviceTimeChanged()
+        runCurrent()
+        assertEquals(SessionState.SignedOut(SignOutReason.EXPIRED), manager.state.value)
+        assertNull(store.bytes)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun clockChangesRescheduleTheTimerAtTheOriginalAbsoluteDeadline() = runTest {
+        val clock = TestClock()
+        val manager = SessionManager(origin, TestStore(), clock)
+        manager.signIn { TokenResponse("server-token", 3_600) }
+        val signedIn = manager.state.value
+        val deadline = manager.requireSession().expiresAt
+        backgroundScope.launch { manager.monitorExpiry() }
+        runCurrent()
+
+        clock.instant = deadline - 10.seconds
+        manager.onDeviceTimeChanged()
+        runCurrent()
+        clock.instant -= 20.seconds
+        manager.onDeviceTimeChanged()
+        runCurrent()
+
+        clock.instant += 10.seconds
+        advanceTimeBy(10.seconds)
+        runCurrent()
+        assertEquals(signedIn, manager.state.value)
+
+        clock.instant = deadline
+        advanceTimeBy(20.seconds)
+        runCurrent()
+        assertEquals(SessionState.SignedOut(SignOutReason.EXPIRED), manager.state.value)
     }
 
     @Test
