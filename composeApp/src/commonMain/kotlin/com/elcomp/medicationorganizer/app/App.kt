@@ -29,8 +29,8 @@ import com.elcomp.medicationorganizer.core.session.SessionTokenStore
 import com.elcomp.medicationorganizer.core.ui.AppLoadingState
 import com.elcomp.medicationorganizer.features.auth.presentation.AuthFlow
 import com.elcomp.medicationorganizer.features.organizers.presentation.rememberOrganizerAssignments
-import com.elcomp.medicationorganizer.features.profile.data.AccessibilityPreferences
 import com.elcomp.medicationorganizer.features.profile.data.DemoPreferencesStore
+import com.elcomp.medicationorganizer.features.profile.data.reflectsEdits
 import com.elcomp.medicationorganizer.features.profile.presentation.AccountUiState
 import kotlinx.coroutines.async
 
@@ -114,30 +114,24 @@ fun App(services: AppServices, invalidConfiguration: Boolean) {
 
 @Composable
 private fun SignedInApp(services: AppServices, invalidConfiguration: Boolean) {
-    val repository = services.profile
+    val profileRepository = services.profile
+    val preferencesRepository = services.preferences
     val dataRevision by services.demoRevision.collectAsState()
     val scope = rememberCoroutineScope()
     var savingPreferences by remember { mutableStateOf(false) }
     val assignments = rememberOrganizerAssignments(services.assignments, services.organizers)
     var retry by remember { mutableIntStateOf(0) }
-    var account by remember {
-        mutableStateOf<AccountUiState>(
-            if (repository == null) AccountUiState.Unavailable else AccountUiState.Loading,
-        )
-    }
-    LaunchedEffect(repository, retry) {
-        if (repository != null) {
-            account = AccountUiState.Loading
-            account = try {
-                AccountUiState.Ready(repository.profile(), repository.preferences())
-            } catch (_: ApiException) {
-                AccountUiState.Failed
-            }
+    var account by remember { mutableStateOf<AccountUiState>(AccountUiState.Loading()) }
+    LaunchedEffect(services, retry) {
+        account = AccountUiState.Loading(account.preferences)
+        account = try {
+            AccountUiState.Ready(profileRepository?.profile(), preferencesRepository.preferences())
+        } catch (_: ApiException) {
+            AccountUiState.Failed(account.preferences)
         }
     }
 
-    val preferences = (account as? AccountUiState.Ready)?.preferences ?: AccessibilityPreferences.Default
-    AppTheme(preferences) {
+    AppTheme(account.preferences) {
         AppNavigation(
             settings = services.settings,
             invalidConfiguration = invalidConfiguration,
@@ -149,27 +143,46 @@ private fun SignedInApp(services: AppServices, invalidConfiguration: Boolean) {
             assignments = assignments,
             onRetry = { retry++ },
             onSaveDisplayName = { name ->
-                val profile = requireNotNull(repository).updateDisplayName(name)
+                val profile = requireNotNull(profileRepository).updateDisplayName(name)
                 val current = account as AccountUiState.Ready
                 account = current.copy(profile = profile)
             },
-            onSavePreferences = { draft ->
-                if (savingPreferences) throw ApiException(ApiError.CONFLICT)
+            onSavePreferences = save@ { draft ->
+                val previous = account as? AccountUiState.Ready ?: return@save false
+                if (savingPreferences) return@save false
                 savingPreferences = true
-                // The signed-in composition owns the write, independently of the settings screen.
+                // Leaving Settings must not cancel an in-flight write or its reconciliation.
                 scope.async {
                     try {
-                        val saved = requireNotNull(repository).savePreferences(draft)
+                        val saved = preferencesRepository.savePreferences(previous.preferences, draft)
                         val current = account as AccountUiState.Ready
-                        account = current.copy(preferences = saved)
-                        Result.success(Unit)
-                    } catch (error: ApiException) {
-                        // A detached screen may no longer await the result; keep expected failures local.
-                        Result.failure<Unit>(error)
+                        account = current.copy(preferences = saved, preferencesSaveFailed = false)
+                        true
+                    } catch (failure: ApiException) {
+                        if (failure.error == ApiError.UNAUTHORIZED) return@async false
+                        val current = account as AccountUiState.Ready
+                        if (services.settings is ApiSettings.Live) {
+                            // The server applies each field separately. Only a read confirms what stuck.
+                            try {
+                                val observed = preferencesRepository.preferences()
+                                val confirmed = observed.reflectsEdits(previous.preferences, draft)
+                                account = (account as AccountUiState.Ready).copy(
+                                    preferences = observed,
+                                    preferencesSaveFailed = !confirmed,
+                                )
+                                confirmed
+                            } catch (_: ApiException) {
+                                account = AccountUiState.Failed(current.preferences)
+                                false
+                            }
+                        } else {
+                            account = current.copy(preferencesSaveFailed = true)
+                            false
+                        }
                     } finally {
                         savingPreferences = false
                     }
-                }.await().getOrThrow()
+                }.await()
             },
             onSignOut = services.session::signOut,
         )

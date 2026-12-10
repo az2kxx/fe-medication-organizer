@@ -103,7 +103,7 @@ internal fun AppNavigation(
     assignments: OrganizerAssignmentState?,
     onRetry: () -> Unit,
     onSaveDisplayName: suspend (String) -> Unit,
-    onSavePreferences: suspend (AccessibilityPreferences) -> Unit,
+    onSavePreferences: suspend (AccessibilityPreferences) -> Boolean,
     onSignOut: suspend () -> Unit,
 ) {
     val mutationScope = rememberCoroutineScope()
@@ -114,7 +114,7 @@ internal fun AppNavigation(
     var catalogFromAssignments by rememberSaveable { mutableStateOf(false) }
     val route = Destination.entries.firstOrNull { it.name == routeName } ?: Destination.Today
     val ready = account as? AccountUiState.Ready
-    val preferences = ready?.preferences ?: AccessibilityPreferences.Default
+    val preferences = account.preferences
     val assignmentList = assignments?.list as? OrganizerAssignmentList.Ready
     val selected = assignments?.takeUnless { it.busy }?.selected
     val selectedModelName = selected?.let { assignmentList?.models?.get(it.organizerModelId)?.name }
@@ -191,8 +191,15 @@ internal fun AppNavigation(
                                     modifier = Modifier.testTag("plan-assignment-${selected.id}"),
                                 )
                             }
-                            if (preferences.simplifiedMode && demo != null) {
+                            if (preferences.simplifiedMode) {
                                 when {
+                                    demo == null -> {
+                                        Text(
+                                            stringResource(Res.string.simplified_live_plan_unavailable),
+                                            modifier = Modifier.testTag("simplified-live-plan"),
+                                        )
+                                        TodayOrganizerButton(onOrganizer)
+                                    }
                                     selected != null -> key(selected.id) { SimplifiedToday(demo, selected.id, onOrganizer) }
                                     assignments != null && assignmentList == null -> AssignmentListStatus(assignments)
                                     assignments?.busy == true -> AppLoadingState()
@@ -332,6 +339,8 @@ internal fun AppNavigation(
                         )
                         Destination.Settings -> SettingsContent(
                             account = account,
+                            scaleRange = if (settings is ApiSettings.Live) AccessibilityPreferences.LiveTextScales
+                                else AccessibilityPreferences.SupportedTextScales,
                             savingPreferences = savingPreferences,
                             onProfile = { navigate(Destination.Profile) },
                             onRetry = onRetry,
@@ -339,10 +348,10 @@ internal fun AppNavigation(
                             onSignOut = onSignOut,
                         )
                         Destination.Profile -> {
-                            if (ready != null) {
+                            ready?.profile?.let { profile ->
                                 ProfileForm(
-                                    email = ready.profile.email,
-                                    initialName = ready.profile.displayName.orEmpty(),
+                                    email = profile.email,
+                                    initialName = profile.displayName.orEmpty(),
                                     onSave = { name ->
                                         onSaveDisplayName(name)
                                         navigate(Destination.Settings)
@@ -370,32 +379,41 @@ internal fun AppNavigation(
 @Composable
 private fun SettingsContent(
     account: AccountUiState,
+    scaleRange: IntRange,
     savingPreferences: Boolean,
     onProfile: () -> Unit,
     onRetry: () -> Unit,
-    onSavePreferences: suspend (AccessibilityPreferences) -> Unit,
+    onSavePreferences: suspend (AccessibilityPreferences) -> Boolean,
     onSignOut: suspend () -> Unit,
 ) {
     var signOutFailed by remember { mutableStateOf(false) }
     when (account) {
-        AccountUiState.Unavailable -> Text(stringResource(Res.string.settings_live_unavailable))
-        AccountUiState.Loading -> AppLoadingState()
-        AccountUiState.Failed -> AppErrorState(
+        is AccountUiState.Loading -> AppLoadingState()
+        is AccountUiState.Failed -> AppErrorState(
             message = stringResource(Res.string.settings_load_failed),
             onRetry = onRetry,
         )
         is AccountUiState.Ready -> {
-            Text(
-                stringResource(Res.string.profile_email, account.profile.email),
-                modifier = Modifier.testTag("profile-email"),
+            val profile = account.profile
+            if (profile != null) {
+                Text(
+                    stringResource(Res.string.profile_email, profile.email),
+                    modifier = Modifier.testTag("profile-email"),
+                )
+                val displayName = profile.displayName
+                Text(
+                    if (displayName.isNullOrBlank()) stringResource(Res.string.profile_name_missing)
+                    else stringResource(Res.string.profile_name_summary, displayName),
+                )
+                SecondaryAction(Res.string.navigation_open_profile, "navigation-open-profile", onProfile)
+            }
+            AccessibilitySettings(
+                current = account.preferences,
+                scaleRange = scaleRange,
+                isSaving = savingPreferences,
+                saveFailed = account.preferencesSaveFailed,
+                onSave = onSavePreferences,
             )
-            val displayName = account.profile.displayName
-            Text(
-                if (displayName.isNullOrBlank()) stringResource(Res.string.profile_name_missing)
-                else stringResource(Res.string.profile_name_summary, displayName),
-            )
-            SecondaryAction(Res.string.navigation_open_profile, "navigation-open-profile", onProfile)
-            AccessibilitySettings(account.preferences, savingPreferences, onSavePreferences)
         }
     }
     if (signOutFailed) {

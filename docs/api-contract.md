@@ -9,7 +9,7 @@ Oba tryby używają tych samych DTO rejestracji i logowania. Tryb, scenariusz de
 | Tryb docelowy | Skąd pochodzą dane |
 | --- | --- |
 | `MOCK` | Lokalny transport obsługuje rejestrację i logowanie z fikcyjnymi danymi, profil i preferencje bieżącego konta, kasetki oraz robocze operacje planu, leków, przygotowania i historii. |
-| `LIVE` | Repozytorium wysyła rejestrację i logowanie do skonfigurowanego backendu. Dla kolejnych tras najpierw potwierdzamy kontrakt w kodzie i zachowanie odpowiedzi. |
+| `LIVE` | Aplikacja wysyła rejestrację, logowanie i operacje na preferencjach dostępności do skonfigurowanego backendu. |
 
 ## Potwierdzony kontrakt rejestracji i logowania
 
@@ -92,9 +92,25 @@ Robocze fixture błędów używają pól `timestamp`, `status`, `error`, `messag
 
 Warstwa transportu mapuje status HTTP na kategorię i lokalny komunikat `ApiException`. Działa również przy pustym body lub innym formacie odpowiedzi. `error.retryable` wskazuje, że przyczyna błędu może ustąpić. Transport wysyła każde żądanie jednokrotnie. Kod funkcji decyduje o ewentualnym ponowieniu.
 
+## Preferencje dostępności w LIVE
+
+Operacje dotyczą zalogowanego konta i wymagają `Authorization: Bearer <token>`. `GET` i `POST` zwracają obiekt z polami `id`, `userId`, `simplifiedMode`, `textScale`, `highContrast` i `updatedAt`. Klient wykorzystuje trzy wartości ustawień. Backend dopuszcza całkowitą skalę tekstu od 100 do 300 procent. [Kontroler preferencji](https://github.com/Matt1479/medication-organizer/blob/0ae3165580b2dd3a3ccd25b50b27422090689a36/src/main/java/com/matt1479/medicationorganizer/preferences/PreferencesController.java) · [Przykładowa odpowiedź](../composeApp/src/androidHostTest/resources/fixtures/preferences/live-response.json)
+
+| Operacja | Żądanie | Sukces |
+| --- | --- | --- |
+| Odczyt | `GET /api/preferences/me` | `200` z preferencjami |
+| Pierwsza konfiguracja po `404` | `POST /api/preferences` bez treści | `201` z utworzonymi preferencjami |
+| Włączenie lub wyłączenie trybu uproszczonego | `PATCH` lub `DELETE /api/preferences/me/simplified-mode` bez treści | `204` |
+| Włączenie lub wyłączenie kontrastu | `PATCH` lub `DELETE /api/preferences/me/high-contrast` bez treści | `204` |
+| Zmiana skali tekstu | `PATCH /api/preferences/me/text-scale` z obiektem `{"textScale":250}` | `204` |
+
+Jeżeli drugie urządzenie zdążyło utworzyć preferencje po pierwszym odczycie, klient ponawia odczyt bieżącego konta. Backend zwraca `400`, gdy rekord już istnieje. Przy błędzie utworzenia wynik można uznać za dostępny dopiero po odczycie istniejącego rekordu. [Serwis backendu](https://github.com/Matt1479/medication-organizer/blob/0ae3165580b2dd3a3ccd25b50b27422090689a36/src/main/java/com/matt1479/medicationorganizer/preferences/PreferencesService.java)
+
+Przed zapisem klient odczytuje stan serwera, wysyła zmiany pól edytowanych przez użytkownika i odczytuje wynik. Poszczególne ustawienia są zapisywane osobno. Po błędzie aplikacja odświeża stan konta i potwierdza zapis, gdy wszystkie edytowane pola mają żądane wartości. Przy częściowym zapisie pokazuje wartości z serwera i komunikat o błędzie. Ponowny zapis pomija wartości już ustawione na serwerze. [Przykładowe żądanie zmiany skali](../composeApp/src/androidHostTest/resources/fixtures/preferences/update-text-scale.json)
+
 ## Robocze trasy do mocków
 
-Projekt zakłada publiczny odczyt katalogu oraz uwierzytelnienie i kontrolę dostępu do pozostałych zasobów. Obecny backend udostępnia m.in. `GET /api/users/{id}` i `PATCH /api/users/change-display-name`. Odczyt przez ID jest dostępny dla uwierzytelnionych użytkowników niezależnie od właściciela profilu. Zmiana nazwy wymaga bieżącego hasła. Docelowe trasy profilu i preferencji poniżej pozostają do uzgodnienia przed integracją `LIVE`. [Kontroler użytkowników](https://github.com/Matt1479/medication-organizer/blob/47f51ad367d9847508a0b079a03aa52bd8fc813a/src/main/java/com/matt1479/medicationorganizer/users/UserController.java#L51-L81) · [Odczyt przez ID](https://github.com/Matt1479/medication-organizer/blob/47f51ad367d9847508a0b079a03aa52bd8fc813a/src/main/java/com/matt1479/medicationorganizer/users/UserService.java#L44-L50)
+Projekt demo zakłada publiczny odczyt katalogu i uwierzytelnianie pozostałych zasobów. Tabela obejmuje trasy robocze, w tym profil z edycją nazwy. Rzeczywisty backend wymaga bieżącego hasła do zmiany nazwy przez `PATCH /api/users/display-name`. [Kontroler użytkowników](https://github.com/Matt1479/medication-organizer/blob/0ae3165580b2dd3a3ccd25b50b27422090689a36/src/main/java/com/matt1479/medicationorganizer/users/UserController.java)
 
 `services.profile` udostępnia profil i preferencje. `services.organizers` udostępnia katalog modeli kasetek, a `services.assignments` ich przypisania. `services.demo` udostępnia odczyt modelu kasetki po ID, listę i dodawanie leków, zastąpienie harmonogramu, plan dnia i tygodnia, przygotowanie kasetki oraz zapis i odczyt deklaracji przyjęcia. Tabela obejmuje także trasy planowane dla kolejnych zadań. [Repozytorium profilu](../composeApp/src/commonMain/kotlin/com/elcomp/medicationorganizer/features/profile/data/ProfileRepository.kt) · [Repozytorium katalogu](../composeApp/src/commonMain/kotlin/com/elcomp/medicationorganizer/features/organizers/data/OrganizerCatalogRepository.kt) · [Repozytorium demo](../composeApp/src/commonMain/kotlin/com/elcomp/medicationorganizer/core/demo/DemoRepository.kt)
 
@@ -325,7 +341,7 @@ Roboczy plan dnia zwraca tablicę. Dzień bez dawek zwraca `[]`. DTO odczytują 
 ## Do uzgodnienia z backendem
 
 - Kształt odpowiedzi katalogu z sekcji o katalogu: lista bez przegródek, pusta tablica dla nieznanego kodu, obecność modeli nieaktywnych na liście i porównanie kodu bez rozróżniania wielkości liter.
-- Pełne odpowiedzi profilu, preferencji, przypisania kasetki, planu dnia i tygodnia, historii oraz sesji przygotowania. Dla przypisań trzeba też potwierdzić pełny zestaw pól `PATCH`, zasady ustawiania domyślnej kasetki i usunięcie z zachowaniem historii. Potrzebujemy także formatu pustych list, wyniku wyszukiwania QR i odpowiedzi przy braku bieżącej sesji.
+- Pełne odpowiedzi profilu, przypisania kasetki, planu dnia i tygodnia, historii oraz sesji przygotowania. Dla przypisań trzeba też potwierdzić pełny zestaw pól `PATCH`, zasady ustawiania domyślnej kasetki i usunięcie z zachowaniem historii. Potrzebujemy także formatu pustych list, wyniku wyszukiwania QR i odpowiedzi przy braku bieżącej sesji.
 - Wymagane i opcjonalne pola mutacji, w tym `form` przy dodawaniu leku, pozostają do potwierdzenia z backendem. Trzeba też potwierdzić dopuszczalne wartości `timeOfDay` oraz numerację dni tygodnia.
 - Reguły przypisania dawek do kasetki i przegródki oraz kształt odpowiedzi dla dawki bez przypisanej przegródki. Plan powinien przekazywać dane potrzebne kreatorowi i widokowi kasetki.
 - Reguła nadawania `MISSED`, zachowanie lokalnego czasu w razie zmiany strefy lub przejścia na czas letni i zimowy oraz obsługa ponownego zgłoszenia lub korekty intake.
