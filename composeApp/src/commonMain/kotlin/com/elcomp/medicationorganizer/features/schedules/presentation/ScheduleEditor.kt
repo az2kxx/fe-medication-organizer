@@ -49,6 +49,7 @@ import com.elcomp.medicationorganizer.core.ui.AppActionButton
 import com.elcomp.medicationorganizer.core.ui.AppErrorState
 import com.elcomp.medicationorganizer.core.ui.AppSubmitButton
 import com.elcomp.medicationorganizer.core.ui.AppTextField
+import com.elcomp.medicationorganizer.features.schedules.domain.ScheduleDateRange
 import com.elcomp.medicationorganizer.features.schedules.domain.ScheduleDraft
 import com.elcomp.medicationorganizer.features.schedules.domain.ScheduleField
 import com.elcomp.medicationorganizer.features.schedules.domain.ScheduleFieldError
@@ -90,10 +91,13 @@ fun ScheduleEditor(
     onCancel: () -> Unit,
     isSaving: Boolean = false,
     modifier: Modifier = Modifier,
+    medicationDates: ScheduleDateRange? = null,
 ) {
     require(medicationId > 0)
     key(medicationId, initialSchedule) {
-        ScheduleEditorContent(medicationId, initialSchedule, onSave, onSaved, onCancel, isSaving, modifier)
+        ScheduleEditorContent(
+            medicationId, initialSchedule, onSave, onSaved, onCancel, isSaving, modifier, medicationDates,
+        )
     }
 }
 
@@ -106,6 +110,7 @@ private fun ScheduleEditorContent(
     onCancel: () -> Unit,
     isSaving: Boolean,
     modifier: Modifier,
+    medicationDates: ScheduleDateRange?,
 ) {
     val initialDraft = remember { initialSchedule?.let(ScheduleDraft::from) ?: ScheduleDraft() }
     var draft by rememberSaveable(stateSaver = draftSaver) { mutableStateOf(initialDraft) }
@@ -251,6 +256,13 @@ private fun ScheduleEditorContent(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrectEnabled = false, imeAction = ImeAction.Done),
             modifier = Modifier.bringIntoViewRequester(untilRequester).testTag("schedule-valid-until"),
         )
+        val scheduleDates = ScheduleDateRange.from(draft.validFrom, draft.validUntil)
+        if (medicationDates != null && scheduleDates?.isDisjointFrom(medicationDates) == true) {
+            Text(
+                stringResource(Res.string.schedule_outside_medication_dates),
+                Modifier.testTag("schedule-outside-medication-dates").semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
         if (failed) {
             Box(Modifier.testTag("schedule-save-error")) {
                 AppErrorState(message = stringResource(Res.string.schedule_save_failed))

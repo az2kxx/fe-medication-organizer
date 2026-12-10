@@ -70,6 +70,45 @@ class MedicationScheduleFlowTest {
     }
 
     @Test
+    fun disjointDatesWarnBeforeSavingAndTouchingDatesClearTheWarning() {
+        val medication = "Lek z końcową datą"
+        createMedication(medication)
+        openMedication(medication)
+        click("medication-edit")
+        waitFor("medication-form")
+        replace("medication-end-date", "2026-11-15")
+        click("medication-save")
+        waitFor("medication-details-name")
+        openSchedule()
+        val warning = composeRule.onNodeWithTag("schedule-outside-medication-dates")
+        warning.assertDoesNotExist()
+
+        replace("schedule-valid-until", "")
+        replace("schedule-valid-from", "2026-11-16")
+        warning.performScrollTo().assert(hasText("żadna dawka", substring = true))
+        replace("schedule-valid-from", "2026-11-15")
+        warning.assertDoesNotExist()
+
+        replace("schedule-valid-from", "2026-10-01")
+        replace("schedule-valid-until", "2026-11-02")
+        warning.assertDoesNotExist()
+        replace("schedule-valid-until", "2026-11-01")
+        warning.assertExists()
+        replace("schedule-valid-until", "2026-10-00")
+        warning.assertDoesNotExist()
+        replace("schedule-valid-until", "2026-09-30")
+        warning.assertDoesNotExist()
+
+        replace("schedule-valid-until", "2026-11-01")
+        day(1)
+        replace("schedule-time-0", "08:00")
+        saveSchedule()
+        openSchedule()
+        assertValue("schedule-valid-until", "2026-11-01")
+        warning.assertExists()
+    }
+
+    @Test
     fun medicationEditingAndStatusChangesAreVisibleAfterReturningToTheList() {
         val original = "Lek do edycji i statusów"
         val edited = "Zmieniona nazwa leku"

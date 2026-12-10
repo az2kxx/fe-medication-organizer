@@ -85,6 +85,21 @@ data class ScheduleDraft(
 private val dateFormat = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}")
 private val timeFormat = Regex("([0-9]{1,2}):([0-9]{2})")
 
+class ScheduleDateRange private constructor(private val start: String, private val endInclusive: String?) {
+    fun isDisjointFrom(other: ScheduleDateRange): Boolean =
+        (endInclusive != null && endInclusive < other.start) ||
+            (other.endInclusive != null && other.endInclusive < start)
+
+    companion object {
+        fun from(startDate: String, endDate: String?): ScheduleDateRange? {
+            val start = startDate.trim()
+            val end = endDate?.trim()?.takeIf(String::isNotEmpty)
+            if (!isCalendarDate(start) || (end != null && (!isCalendarDate(end) || end < start))) return null
+            return ScheduleDateRange(start, end)
+        }
+    }
+}
+
 private fun isCalendarDate(value: String): Boolean {
     if (!dateFormat.matches(value)) return false
     val year = value.substring(0, 4).toInt()
