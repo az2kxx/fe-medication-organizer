@@ -16,16 +16,17 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.encodedPath
 import io.ktor.http.headersOf
+import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonPrimitive
 
 /** DemoSession serializes all calls to the routes and reset. */
-internal class DemoRoutes(private val empty: Boolean = false) {
-    private var state = DemoState(empty)
+internal class DemoRoutes(private val clock: Clock, private val empty: Boolean = false) {
+    private var state = DemoState(empty, clock)
 
     suspend fun reset() {
-        state = DemoState(empty)
+        state = DemoState(empty, clock)
     }
 
     suspend fun MockRequestHandleScope.handle(request: HttpRequestData): HttpResponseData {
@@ -121,7 +122,7 @@ private fun isoWeekday(day: Long): Int = (day + 3).mod(7L).toInt() + 1
 private fun JsonPrimitive.isPositiveDecimal(): Boolean =
     !isString && decimalFormat.matches(content) && content.any { it in '1'..'9' }
 
-private class DemoState(empty: Boolean) {
+private class DemoState(empty: Boolean, private val clock: Clock) {
     private data class StoredMedication(val summary: Medication, val request: CreateMedication)
     private data class DoseKey(val medicationId: Long, val date: String, val time: String)
 
@@ -382,7 +383,7 @@ private class DemoState(empty: Boolean) {
             IntakeStatus.SKIPPED -> DoseStatus.SKIPPED
         }
         occurrences[key] = dose.copy(status = status)
-        return IntakeRecord(nextId++, id, request.status, request.occurredAt, demoNow, request.note).also(intake::add)
+        return IntakeRecord(nextId++, id, request.status, request.occurredAt, clock.now(), request.note).also(intake::add)
     }
 
     fun intakeHistory(from: String, to: String): List<IntakeRecord> {
