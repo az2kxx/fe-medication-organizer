@@ -1,0 +1,30 @@
+<resources>
+    <string name="digital_full">Whole organizer</string>
+    <string name="digital_day">Day</string>
+    <string name="digital_range">%1$s – %2$s</string>
+    <string name="digital_previous_week">Previous week</string>
+    <string name="digital_next_week">Next week</string>
+    <string name="digital_previous_day">Previous day</string>
+    <string name="digital_next_day">Next day</string>
+    <string name="digital_number">Compartment %1$d</string>
+    <string name="digital_selected">Selected</string>
+    <string name="digital_reports">Reported: %1$d/%2$d</string>
+    <string name="digital_unassigned">Doses without an assigned compartment</string>
+    <string name="digital_no_slots_day">No compartments for this day.</string>
+    <string name="digital_window">Compartment hours: %1$s – %2$s</string>
+    <string name="digital_from">Compartment hours: from %1$s</string>
+    <string name="digital_to">Compartment hours: until %1$s</string>
+    <string name="digital_preparation">Preparation (%1$s – %2$s): %3$s</string>
+    <string name="digital_no_preparation">No preparation data for this period.</string>
+    <string name="digital_prepared">Prepared</string>
+    <string name="digital_unchecked">Unchecked</string>
+    <string name="digital_intentionally_empty">Intentionally empty</string>
+    <string name="digital_doses">Scheduled doses</string>
+    <string name="digital_no_doses">No scheduled doses in this compartment.</string>
+    <string name="digital_dose">%1$s, %2$s · %3$s %4$s</string>
+    <string name="digital_close">Close</string>
+    <string name="digital_live_availability">The organizer layout is available in LIVE mode. Dose and preparation data are currently unavailable.</string>
+    <string name="digital_live_doses">Scheduled doses are currently unavailable in LIVE mode.</string>
+    <string name="digital_live_preparation">Preparation data is currently unavailable in LIVE mode.</string>
+    <string name="digital_plan_failed">Could not load the dose plan for this period.</string>
+</resources>

@@ -1,0 +1,30 @@
+<resources>
+    <string name="digital_full">Cała kasetka</string>
+    <string name="digital_day">Dzień</string>
+    <string name="digital_range">%1$s – %2$s</string>
+    <string name="digital_previous_week">Poprzedni tydzień</string>
+    <string name="digital_next_week">Następny tydzień</string>
+    <string name="digital_previous_day">Poprzedni dzień</string>
+    <string name="digital_next_day">Następny dzień</string>
+    <string name="digital_number">Przegródka %1$d</string>
+    <string name="digital_selected">Wybrana</string>
+    <string name="digital_reports">Zgłoszenia: %1$d/%2$d</string>
+    <string name="digital_unassigned">Dawki bez przypisanej przegródki</string>
+    <string name="digital_no_slots_day">Brak przegródek na wybrany dzień.</string>
+    <string name="digital_window">Godziny przegródki: %1$s – %2$s</string>
+    <string name="digital_from">Godziny przegródki: od %1$s</string>
+    <string name="digital_to">Godziny przegródki: do %1$s</string>
+    <string name="digital_preparation">Przygotowanie (%1$s – %2$s): %3$s</string>
+    <string name="digital_no_preparation">Brak danych o przygotowaniu w tym okresie.</string>
+    <string name="digital_prepared">Przygotowana</string>
+    <string name="digital_unchecked">Niesprawdzona</string>
+    <string name="digital_intentionally_empty">Celowo pusta</string>
+    <string name="digital_doses">Zaplanowane dawki</string>
+    <string name="digital_no_doses">Brak zaplanowanych dawek w tej przegródce.</string>
+    <string name="digital_dose">%1$s, %2$s · %3$s %4$s</string>
+    <string name="digital_close">Zamknij</string>
+    <string name="digital_live_availability">W trybie LIVE dostępny jest układ kasetki. Dane o dawkach i przygotowaniu są jeszcze niedostępne.</string>
+    <string name="digital_live_doses">Dane o zaplanowanych dawkach są niedostępne w trybie LIVE.</string>
+    <string name="digital_live_preparation">Dane o przygotowaniu są niedostępne w trybie LIVE.</string>
+    <string name="digital_plan_failed">Nie udało się odczytać planu dawek na ten okres.</string>
+</resources>

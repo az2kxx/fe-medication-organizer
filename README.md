@@ -121,6 +121,12 @@ W `NORMAL` zaloguj fikcyjne konto przez `services.signIn(LoginRequest(...))` prz
 
 Wylogowanie przywraca przypisania kasetek, roboczy plan, przygotowanie i historię do stanu początkowego. Konto utworzone w bieżącej instancji `AppServices` zachowuje profil i preferencje do ponownego zalogowania w tej instancji. Preferencje wbudowanego konta `alex@example.com` host zapisuje na urządzeniu. `resetDemo()` przywraca początkową listę kont i domyślne preferencje. Instancję utworzoną bezpośrednio w teście zwolnij po sprawdzeniu przez `close()`.
 
+### Cyfrowa kasetka
+
+Wybierz **Wypróbuj demo → Kasetka → Otwórz przegródki**. W widoku **Cała kasetka** otwórz poniedziałkową przegródkę poranną. W domyślnym planie demonstracyjnym zobaczysz lek o 08:00. Otwórz wieczorną przegródkę, a potem przełącz **Dzień**, żeby obejrzeć układ dla jednej daty.
+
+W LIVE zakładka **Kasetka** pobiera przypisania zalogowanego konta i układ wybranego modelu. Leki i przygotowanie można przetestować w MOCK. [Kontrakt FE-10](docs/api-contract.md#odczyt-cyfrowej-kasetki-fe-10)
+
 ### Przypisania kasetek w demo
 
 1. Na symulatorze iOS uruchom `iosApp` w domyślnym `MOCK` i wybierz **Wypróbuj demo**. Otwórz **Kasetka → Zarządzaj kasetkami**. Użyj zapasowej kasetki i sprawdź jej nazwę oraz podsumowanie układu w zakładce Kasetka. W **Przygotowaniu kasetki** sprawdź nazwę tego samego przypisania.

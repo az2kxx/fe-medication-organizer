@@ -437,7 +437,7 @@ private fun SecondaryButton(text: StringResource, tag: String, onClick: () -> Un
 }
 
 @Composable
-private fun dayName(day: Int): String? = when (day) {
+internal fun dayName(day: Int): String? = when (day) {
     1 -> Res.string.day_1
     2 -> Res.string.day_2
     3 -> Res.string.day_3
@@ -449,7 +449,7 @@ private fun dayName(day: Int): String? = when (day) {
 }?.let { stringResource(it) }
 
 @Composable
-private fun timeName(time: TimeOfDay): String = stringResource(
+internal fun timeName(time: TimeOfDay): String = stringResource(
     when (time) {
         TimeOfDay.MORNING -> Res.string.time_of_day_morning
         TimeOfDay.NOON -> Res.string.time_of_day_noon

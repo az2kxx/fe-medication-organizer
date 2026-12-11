@@ -5,10 +5,7 @@ import com.elcomp.medicationorganizer.features.organizers.data.dto.OrganizerMode
 import com.elcomp.medicationorganizer.features.organizers.data.dto.OrganizerModelSummary
 import io.ktor.http.encodeURLQueryComponent
 
-/**
- * Public organizer-model catalog. The backend design marks catalog reads as public, so requests carry no bearer.
- * AppServices exposes this repository only in MOCK until the backend implements the routes.
- */
+/** Demo model selection and QR lookup. The signed-in layout view uses [OrganizerLayoutRepository]. */
 class OrganizerCatalogRepository internal constructor(private val api: ApiClient) {
     suspend fun models(): List<OrganizerModelSummary> = api.get("/api/organizer-models")
 

@@ -1,0 +1,18 @@
+{
+  "id": 416,
+  "productCode": "example-2x2",
+  "name": "Model testowy na dwa dni",
+  "daysCovered": 2,
+  "compartmentsPerDay": 2,
+  "description": null,
+  "qrCode": "example-qr",
+  "active": true,
+  "createdAt": "2026-11-20T09:00:00Z",
+  "updatedAt": "2026-11-20T09:03:00Z",
+  "compartments": [
+    {"id": 723, "positionIndex": 0, "dayOfWeek": "SATURDAY", "timeOfDay": "MORNING", "timeFrom": "06:30:00", "timeTo": "08:45:00"},
+    {"id": 501, "positionIndex": 1, "dayOfWeek": "SATURDAY", "timeOfDay": "EVENING", "timeFrom": "19:00:00", "timeTo": null},
+    {"id": 836, "positionIndex": 2, "dayOfWeek": "SUNDAY", "timeOfDay": "NOON", "timeFrom": null, "timeTo": "13:15:30"},
+    {"id": 458, "positionIndex": 3, "dayOfWeek": "SUNDAY", "timeOfDay": "NIGHT", "timeFrom": null, "timeTo": null}
+  ]
+}

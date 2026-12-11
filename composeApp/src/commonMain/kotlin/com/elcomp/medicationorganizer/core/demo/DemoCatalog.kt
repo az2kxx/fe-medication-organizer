@@ -1,7 +1,11 @@
 package com.elcomp.medicationorganizer.core.demo
 
 import com.elcomp.medicationorganizer.features.organizers.data.dto.CompartmentDefinitionResponse
+import com.elcomp.medicationorganizer.features.organizers.data.dto.CompartmentResponse
+import com.elcomp.medicationorganizer.features.organizers.data.dto.OrganizerLayoutResponse
 import com.elcomp.medicationorganizer.features.organizers.data.dto.OrganizerModelDetails
+import com.elcomp.medicationorganizer.features.organizers.data.dto.OrganizerWeekday
+import kotlin.time.Instant
 
 const val DEMO_MODEL_7X3_ID = 2L
 const val DEMO_MODEL_DAILY_ID = 3L
@@ -63,6 +67,32 @@ internal object DemoCatalog {
     )
 
     fun model(id: Long): OrganizerModelDetails? = models.firstOrNull { it.id == id }
+
+    fun layout(id: Long): OrganizerLayoutResponse? = model(id)?.let { model ->
+        val timestamp = Instant.parse("${DEMO_DATE}T08:00:00Z")
+        OrganizerLayoutResponse(
+            id = model.id,
+            productCode = model.productCode.lowercase(),
+            name = model.name,
+            daysCovered = checkNotNull(model.daysCovered),
+            compartmentsPerDay = checkNotNull(model.compartmentsPerDay),
+            description = model.description,
+            qrCode = null,
+            active = model.active,
+            createdAt = timestamp,
+            updatedAt = timestamp,
+            compartments = model.compartments.map { cell ->
+                CompartmentResponse(
+                    id = cell.id,
+                    positionIndex = cell.positionIndex,
+                    dayOfWeek = cell.dayOfWeek?.let { day -> OrganizerWeekday.entries.single { it.isoNumber == day } },
+                    timeOfDay = cell.timeOfDay,
+                    timeFrom = cell.timeFrom,
+                    timeTo = cell.timeTo,
+                )
+            },
+        )
+    }
 
     fun findByProductCode(code: String): List<OrganizerModelDetails> {
         val normalized = code.trim()
