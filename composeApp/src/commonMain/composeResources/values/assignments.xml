@@ -35,7 +35,5 @@
     <string name="assignment_missing_title">Nie znaleziono przypisania</string>
     <string name="assignment_missing_message">Wróć do listy kasetek i wybierz aktualne przypisanie.</string>
     <string name="assignment_preparation_for">Przygotowanie kasetki „%1$s”</string>
-    <string name="assignment_preparation_load_failed">Nie udało się wczytać przygotowania tej kasetki.</string>
     <string name="assignment_preparation_in_progress">Przygotowanie w toku</string>
-    <string name="assignment_preparation_ready">Kasetka gotowa</string>
 </resources>

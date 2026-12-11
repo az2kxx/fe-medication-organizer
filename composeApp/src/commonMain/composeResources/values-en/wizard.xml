@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wizard_progress">%1$d of %2$d compartments checked</string>
+    <string name="wizard_step">Compartment %1$d of %2$d</string>
+    <string name="wizard_compartment_number">Compartment no. %1$d</string>
+    <string name="wizard_status">Status: %1$s</string>
+    <string name="wizard_status_unchecked">not checked</string>
+    <string name="wizard_status_prepared">prepared</string>
+    <string name="wizard_status_empty">intentionally empty</string>
+    <string name="wizard_put_in">Put into this compartment:</string>
+    <string name="wizard_empty_compartment">This compartment stays empty for the period. Confirm that there is nothing in it.</string>
+    <string name="wizard_dose">%1$s: %2$s %3$s (%4$s, %5$s)</string>
+    <string name="wizard_mark_prepared">Prepared</string>
+    <string name="wizard_mark_empty">Confirm: empty</string>
+    <string name="wizard_uncheck">Undo check</string>
+    <string name="wizard_previous">Previous</string>
+    <string name="wizard_next">Next</string>
+    <string name="wizard_to_summary">To summary</string>
+    <string name="wizard_summary">Summary</string>
+    <string name="wizard_first_unchecked">First unchecked</string>
+    <string name="wizard_missing">Compartments left to check: %1$d.</string>
+    <string name="wizard_complete">Organizer ready</string>
+    <string name="wizard_pause">Pause and come back later</string>
+    <string name="wizard_outside_title">Outside the organizer</string>
+    <string name="wizard_outside_message">These doses do not fit any compartment of this organizer. Prepare them separately. They do not block the organizer from being ready.</string>
+    <string name="wizard_mark_conflict">This compartment changed in the meantime. The current plan is loaded; check it again.</string>
+    <string name="wizard_complete_conflict">Not every compartment matches the current plan. Check the ones marked as not checked.</string>
+    <string name="wizard_save_failed">Saving failed. The current state is loaded; try again.</string>
+    <string name="wizard_done_title">Organizer ready</string>
+    <string name="wizard_completed_at">Completed: %1$s (UTC)</string>
+    <string name="wizard_session_closed">This preparation is no longer in progress.</string>
+    <string name="wizard_back_to_preparation">Back to preparation</string>
+</resources>

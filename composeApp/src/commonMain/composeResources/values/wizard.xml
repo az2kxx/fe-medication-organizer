@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wizard_progress">Sprawdzono %1$d z %2$d przegródek</string>
+    <string name="wizard_step">Przegródka %1$d z %2$d</string>
+    <string name="wizard_compartment_number">Przegródka nr %1$d</string>
+    <string name="wizard_status">Stan: %1$s</string>
+    <string name="wizard_status_unchecked">niesprawdzona</string>
+    <string name="wizard_status_prepared">przygotowana</string>
+    <string name="wizard_status_empty">celowo pusta</string>
+    <string name="wizard_put_in">Włóż do tej przegródki:</string>
+    <string name="wizard_empty_compartment">W tym okresie ta przegródka ma zostać pusta. Potwierdź, że nic w niej nie ma.</string>
+    <string name="wizard_dose">%1$s: %2$s %3$s (%4$s, %5$s)</string>
+    <string name="wizard_mark_prepared">Przygotowana</string>
+    <string name="wizard_mark_empty">Potwierdzam: pusta</string>
+    <string name="wizard_uncheck">Cofnij sprawdzenie</string>
+    <string name="wizard_previous">Poprzednia</string>
+    <string name="wizard_next">Następna</string>
+    <string name="wizard_to_summary">Do podsumowania</string>
+    <string name="wizard_summary">Podsumowanie</string>
+    <string name="wizard_first_unchecked">Pierwsza niesprawdzona</string>
+    <string name="wizard_missing">Do sprawdzenia zostało przegródek: %1$d.</string>
+    <string name="wizard_complete">Kasetka gotowa</string>
+    <string name="wizard_pause">Przerwij i wróć później</string>
+    <string name="wizard_outside_title">Poza kasetką</string>
+    <string name="wizard_outside_message">Tych dawek nie da się włożyć do żadnej przegródki tej kasetki. Przygotuj je osobno. Nie blokują gotowości kasetki.</string>
+    <string name="wizard_mark_conflict">Stan tej przegródki zmienił się w międzyczasie. Wczytaliśmy aktualny plan, sprawdź ją jeszcze raz.</string>
+    <string name="wizard_complete_conflict">Nie wszystkie przegródki zgadzają się z aktualnym planem. Sprawdź oznaczone jako niesprawdzone.</string>
+    <string name="wizard_save_failed">Nie udało się zapisać. Wczytaliśmy aktualny stan, spróbuj ponownie.</string>
+    <string name="wizard_done_title">Kasetka gotowa</string>
+    <string name="wizard_completed_at">Zakończono: %1$s (UTC)</string>
+    <string name="wizard_session_closed">To przygotowanie nie jest już w toku.</string>
+    <string name="wizard_back_to_preparation">Wróć do przygotowania</string>
+</resources>
