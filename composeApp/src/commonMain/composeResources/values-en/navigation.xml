@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="navigation_compartments">Compartments</string>
+    <string name="organizer_open_layout">Open compartments</string>
     <string name="app_mode_mock">Demo mode (MOCK)</string>
     <string name="app_mode_live">LIVE mode</string>
     <string name="app_scenario_empty">Demo scenario EMPTY</string>
@@ -45,4 +47,8 @@
     <string name="profile_name_missing">Add a display name</string>
     <string name="profile_name_summary">Display name: %1$s</string>
     <string name="profile_save">Save name</string>
+    <string name="layout_no_active_assignment">This account has no active organizer.</string>
+    <string name="layout_assignment_number">Organizer %1$d</string>
+    <string name="layout_assignment_unavailable">This organizer is no longer available on this account.</string>
+    <string name="layout_assignment_with_id">%1$s (no. %2$d)</string>
 </resources>
