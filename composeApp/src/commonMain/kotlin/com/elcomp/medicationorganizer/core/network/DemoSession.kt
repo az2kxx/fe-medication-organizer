@@ -60,7 +60,7 @@ internal class DemoSession(
     )
 
     private val lock = Mutex()
-    private val routes = DemoRoutes(empty = scenario == MockScenario.EMPTY)
+    private val routes = DemoRoutes(clock, empty = scenario == MockScenario.EMPTY)
     private val accounts = mutableMapOf(demoEmail to seedAccount())
     private var active: DemoCredential? = null
     private var seedPreferencesLoaded = false
