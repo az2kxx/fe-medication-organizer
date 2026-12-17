@@ -12,6 +12,7 @@ import kotlinx.serialization.json.JsonPrimitive
 const val DEMO_DATE = "2026-11-02"
 const val DEMO_ORGANIZER_ID = 1L
 const val DEMO_MODEL_ID = 1L
+const val DOSE_HISTORY_MAX_DAYS = 31
 
 /** Provisional demo payloads and routes. AppServices exposes this repository only in MOCK. */
 class DemoRepository internal constructor(private val api: ApiClient) {
@@ -76,6 +77,13 @@ class DemoRepository internal constructor(private val api: ApiClient) {
     suspend fun intakeHistory(from: String = DEMO_DATE, to: String = from): List<IntakeRecord> =
         api.get(
             "/api/intake?from=${from.encodeURLQueryComponent()}&to=${to.encodeURLQueryComponent()}",
+            requiresSession = true,
+        )
+
+    /** Joined, account-wide MOCK projection, including occurrences whose organizer is no longer active. */
+    suspend fun doseHistory(from: String, to: String): List<DoseHistoryEntry> =
+        api.get(
+            "/api/intake?from=${from.encodeURLQueryComponent()}&to=${to.encodeURLQueryComponent()}&include=occurrences",
             requiresSession = true,
         )
 }
@@ -225,3 +233,6 @@ data class IntakeRecord(
     val recordedAt: Instant,
     val note: String? = null,
 )
+
+@Serializable
+data class DoseHistoryEntry(val occurrence: DoseOccurrence, val record: IntakeRecord? = null)

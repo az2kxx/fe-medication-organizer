@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plan_title">Plan dawek</string>
+    <string name="plan_open">Otwórz plan dawek</string>
+    <string name="plan_day">Dzień</string>
+    <string name="plan_week">Tydzień</string>
+    <string name="plan_previous_day">Poprzedni dzień</string>
+    <string name="plan_next_day">Następny dzień</string>
+    <string name="plan_previous_week">Poprzedni tydzień</string>
+    <string name="plan_next_week">Następny tydzień</string>
+    <string name="plan_week_range">%1$s – %2$s</string>
+    <string name="plan_weekday_date">%1$s, %2$s</string>
+    <string name="plan_no_doses">Brak zaplanowanych dawek na ten dzień.</string>
+    <string name="plan_quantity">%1$s %2$s</string>
+    <string name="plan_compartment_assigned">Przegródka przypisana</string>
+    <string name="plan_layout_failed">Nie udało się wczytać etykiet przegródek.</string>
+</resources>
