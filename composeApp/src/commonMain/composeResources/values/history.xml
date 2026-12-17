@@ -1,0 +1,27 @@
+<resources>
+    <string name="history_range">Okres %1$s – %2$s</string>
+    <string name="history_demo_day">Dzień demonstracyjny: %1$s</string>
+    <string name="history_after_demo_day">Od dnia demonstracyjnego (%1$s) dane dawek bez zgłoszenia mogą się zmienić po edycji planu.</string>
+    <string name="history_show_more">Pokaż kolejne dawki</string>
+    <string name="history_recent">Ostatnie 7 dni według daty urządzenia</string>
+    <string name="history_change_range">Zmień zakres dat</string>
+    <string name="history_choose_range">Zakres według zaplanowanej daty dawki</string>
+    <string name="history_from">Od (RRRR-MM-DD)</string>
+    <string name="history_to">Do (RRRR-MM-DD)</string>
+    <string name="history_apply">Pokaż historię</string>
+    <string name="history_invalid_from">Wpisz istniejącą datę początkową w formacie RRRR-MM-DD.</string>
+    <string name="history_invalid_to">Wpisz istniejącą datę końcową w formacie RRRR-MM-DD.</string>
+    <string name="history_range_too_long">Wybierz okres obejmujący maksymalnie %1$d dni.</string>
+    <string name="history_no_doses">Brak dawek w tym okresie</string>
+    <string name="history_try_range">Wybierz inny zakres dat.</string>
+    <string name="history_planned">Plan: %1$s, %2$s</string>
+    <string name="history_amount">Dawka: %1$s %2$s</string>
+    <string name="history_missed">Termin minął według planu</string>
+    <string name="history_plan_taken">Przyjęta według planu</string>
+    <string name="history_plan_skipped">Pominięta według planu</string>
+    <string name="history_no_report">Brak zgłoszenia</string>
+    <string name="history_occurred">Czas zdarzenia: %1$s</string>
+    <string name="history_recorded">Czas zapisu: %1$s</string>
+    <string name="history_note">Notatka: %1$s</string>
+    <string name="history_live_unavailable">Historia jest dostępna w trybie demonstracyjnym.</string>
+</resources>

@@ -13,7 +13,6 @@
     <string name="preferences_save_failed">Nie udało się zapisać preferencji. Spróbuj ponownie.</string>
     <string name="settings_load_failed">Nie udało się wczytać profilu i ustawień.</string>
     <string name="settings_live_unavailable">Profil i preferencje konta są dostępne w trybie demo.</string>
-    <string name="simplified_next_dose">Najbliższa dawka z planu</string>
+    <string name="simplified_next_dose">Pierwsza oczekująca dawka na dziś</string>
     <string name="simplified_no_dose">Brak oczekujących dawek</string>
-    <string name="simplified_plan_failed">Nie udało się wczytać planu.</string>
 </resources>
