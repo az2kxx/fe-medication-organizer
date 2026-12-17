@@ -146,6 +146,7 @@ private fun SignedInApp(services: AppServices, invalidConfiguration: Boolean) {
             savingPreferences = savingPreferences,
             demo = services.demo,
             organizers = services.organizers,
+            organizerLayouts = services.organizerLayouts,
             assignments = assignments,
             onRetry = { retry++ },
             onSaveDisplayName = { name ->

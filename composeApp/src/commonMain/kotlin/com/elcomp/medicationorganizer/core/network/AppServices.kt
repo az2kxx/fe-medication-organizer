@@ -7,6 +7,7 @@ import com.elcomp.medicationorganizer.features.auth.data.AuthRepository
 import com.elcomp.medicationorganizer.features.auth.data.dto.LoginRequest
 import com.elcomp.medicationorganizer.features.organizers.data.OrganizerAssignmentsRepository
 import com.elcomp.medicationorganizer.features.organizers.data.OrganizerCatalogRepository
+import com.elcomp.medicationorganizer.features.organizers.data.OrganizerLayoutRepository
 import com.elcomp.medicationorganizer.features.profile.data.DemoPreferencesStore
 import com.elcomp.medicationorganizer.features.profile.data.ProfileRepository
 import io.ktor.client.HttpClient
@@ -31,6 +32,7 @@ class AppServices private constructor(
     private val api = ApiClient(client, origin, session)
 
     val auth = AuthRepository(api)
+    val organizerLayouts = OrganizerLayoutRepository(api)
     val demo: DemoRepository? = demoSession?.let { DemoRepository(api) }
     val profile: ProfileRepository? = demoSession?.let { ProfileRepository(api) }
     val organizers: OrganizerCatalogRepository? = demoSession?.let { OrganizerCatalogRepository(api) }

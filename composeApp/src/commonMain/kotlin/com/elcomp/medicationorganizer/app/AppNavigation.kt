@@ -48,8 +48,12 @@ import com.elcomp.medicationorganizer.features.schedules.presentation.Medication
 import com.elcomp.medicationorganizer.features.medications.presentation.AddMedicationContent
 import com.elcomp.medicationorganizer.features.medications.presentation.MedicationListContent
 import com.elcomp.medicationorganizer.features.organizers.data.OrganizerCatalogRepository
+import com.elcomp.medicationorganizer.features.organizers.data.OrganizerLayoutRepository
 import com.elcomp.medicationorganizer.features.organizers.data.dto.OrganizerModelDetails
 import com.elcomp.medicationorganizer.features.organizers.presentation.AssignmentListStatus
+import com.elcomp.medicationorganizer.features.organizers.presentation.AssignedOrganizerLayout
+import com.elcomp.medicationorganizer.features.organizers.presentation.LiveOrganizerPicker
+import com.elcomp.medicationorganizer.features.organizers.presentation.LiveAssignedLayout
 import com.elcomp.medicationorganizer.features.organizers.presentation.NoSelectedAssignment
 import com.elcomp.medicationorganizer.features.organizers.presentation.OrganizerAssignmentDetailsContent
 import com.elcomp.medicationorganizer.features.organizers.presentation.OrganizerAssignmentList
@@ -70,6 +74,7 @@ import org.jetbrains.compose.resources.stringResource
 private enum class Destination(val tag: String, val title: StringResource, val tab: MainTab? = null) {
     Today("screen-today", Res.string.navigation_today, MainTab.Today),
     Organizer("screen-organizer", Res.string.navigation_organizer, MainTab.Organizer),
+    DigitalOrganizer("screen-digital-organizer", Res.string.navigation_compartments, MainTab.Organizer),
     OrganizerCatalog("screen-organizer-catalog", Res.string.organizer_catalog_title, MainTab.Organizer),
     OrganizerAssignments("screen-organizer-assignments", Res.string.assignment_list_title, MainTab.Organizer),
     OrganizerAssignment("screen-organizer-assignment", Res.string.assignment_details_title, MainTab.Organizer),
@@ -100,6 +105,7 @@ internal fun AppNavigation(
     savingPreferences: Boolean,
     demo: DemoRepository?,
     organizers: OrganizerCatalogRepository?,
+    organizerLayouts: OrganizerLayoutRepository,
     assignments: OrganizerAssignmentState?,
     onRetry: () -> Unit,
     onSaveDisplayName: suspend (String) -> Unit,
@@ -112,6 +118,7 @@ internal fun AppNavigation(
     var routeName by rememberSaveable { mutableStateOf(Destination.Today.name) }
     var editingAssignmentId by rememberSaveable { mutableStateOf<Long?>(null) }
     var catalogFromAssignments by rememberSaveable { mutableStateOf(false) }
+    var liveAssignmentId by rememberSaveable { mutableStateOf<Long?>(null) }
     val route = Destination.entries.firstOrNull { it.name == routeName } ?: Destination.Today
     val ready = account as? AccountUiState.Ready
     val preferences = ready?.preferences ?: AccessibilityPreferences.Default
@@ -125,7 +132,7 @@ internal fun AppNavigation(
 
     val backDestination = when (route) {
         Destination.Today -> null
-        Destination.Preparation, Destination.OrganizerAssignments -> Destination.Organizer
+        Destination.Preparation, Destination.OrganizerAssignments, Destination.DigitalOrganizer -> Destination.Organizer
         Destination.OrganizerAssignment -> Destination.OrganizerAssignments
         Destination.OrganizerCatalog ->
             if (catalogFromAssignments) Destination.OrganizerAssignments else Destination.Organizer
@@ -213,32 +220,52 @@ internal fun AppNavigation(
                                 catalogFromAssignments = false
                                 navigate(Destination.OrganizerCatalog)
                             }
-                            when {
-                                assignments == null -> Text(
-                                    stringResource(Res.string.organizer_description),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                )
-                                assignmentList == null -> AssignmentListStatus(assignments)
-                                selected != null && organizers != null ->
-                                    SelectedOrganizerModel(selected, organizers, selectedModelName)
-                                assignments.busy -> AppLoadingState()
-                                else -> NoSelectedAssignment()
-                            }
                             if (assignments == null) {
-                                SecondaryAction(Res.string.organizer_choose_model, "organizer-open-catalog", ::openCatalog)
-                            }
-                            if (assignments == null || selected != null) {
+                                LiveOrganizerPicker(
+                                    repository = organizerLayouts,
+                                    selectedId = liveAssignmentId,
+                                    onSelect = { liveAssignmentId = it },
+                                    onOpen = { id ->
+                                        liveAssignmentId = id
+                                        navigate(Destination.DigitalOrganizer)
+                                    },
+                                )
+                            } else {
+                                AppActionButton(
+                                    text = stringResource(Res.string.organizer_open_layout),
+                                    onClick = { navigate(Destination.DigitalOrganizer) },
+                                    enabled = selected != null,
+                                    modifier = Modifier.fillMaxWidth().testTag("organizer-open-layout"),
+                                )
                                 AppActionButton(
                                     text = stringResource(Res.string.organizer_open_preparation),
                                     onClick = { navigate(Destination.Preparation) },
+                                    enabled = selected != null,
                                     modifier = Modifier.fillMaxWidth().testTag("organizer-open-preparation"),
                                 )
-                            }
-                            if (assignments != null) {
                                 SecondaryAction(Res.string.assignment_manage, "organizer-open-assignments") {
                                     navigate(Destination.OrganizerAssignments)
                                 }
                                 SecondaryAction(Res.string.organizer_choose_model, "organizer-open-catalog", ::openCatalog)
+                                when {
+                                    assignmentList == null -> AssignmentListStatus(assignments)
+                                    selected != null && organizers != null ->
+                                        SelectedOrganizerModel(selected, organizers, selectedModelName)
+                                    assignments.busy -> AppLoadingState()
+                                    else -> NoSelectedAssignment()
+                                }
+                            }
+                        }
+                        Destination.DigitalOrganizer -> {
+                            when {
+                                assignments == null -> LiveAssignedLayout(organizerLayouts, liveAssignmentId)
+                                assignmentList == null -> AssignmentListStatus(assignments)
+                                assignments.busy -> AppLoadingState()
+                                selected != null -> AssignedOrganizerLayout(organizerLayouts, demo, selected, dataRevision)
+                                else -> NoSelectedAssignment()
+                            }
+                            SecondaryAction(Res.string.preparation_back_organizer, "layout-back-organizer") {
+                                navigate(Destination.Organizer)
                             }
                         }
                         Destination.OrganizerCatalog -> if (organizers != null) {

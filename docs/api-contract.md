@@ -9,7 +9,7 @@ Oba tryby używają tych samych DTO rejestracji i logowania. Tryb, scenariusz de
 | Tryb docelowy | Skąd pochodzą dane |
 | --- | --- |
 | `MOCK` | Lokalny transport obsługuje rejestrację i logowanie z fikcyjnymi danymi, profil i preferencje bieżącego konta, kasetki oraz robocze operacje planu, leków, przygotowania i historii. |
-| `LIVE` | Repozytorium wysyła rejestrację i logowanie do skonfigurowanego backendu. Dla kolejnych tras najpierw potwierdzamy kontrakt w kodzie i zachowanie odpowiedzi. |
+| `LIVE` | Repozytoria wysyłają rejestrację i logowanie oraz pobierają przypisania użytkownika i układ wybranej kasetki ze skonfigurowanego backendu. |
 
 ## Potwierdzony kontrakt rejestracji i logowania
 
@@ -139,11 +139,17 @@ Obie trasy wymagają `Authorization: Bearer <token>` i operują na bieżącym ko
 
 W `MOCK` nieprawidłowa nazwa lub zestaw preferencji daje `400`, brak ważnej sesji daje `401`, a niedostępny magazyn preferencji daje `503`. [Implementacja tras demo](../composeApp/src/commonMain/kotlin/com/elcomp/medicationorganizer/core/network/DemoSession.kt)
 
+### Odczyt cyfrowej kasetki (FE-10)
+
+W LIVE klient pobiera aktywne przypisania z odpowiedzi `GET /api/user-organizers/me`. Dla wybranego przypisania wysyła `GET /api/organizers/{organizerId}`. Oba żądania wymagają JWT. `id` z pierwszej odpowiedzi identyfikuje konkretną przypisaną kasetkę, a `organizerId` jej model. Dwa przypisania tego samego modelu mają wspólną geometrię i osobne identyfikatory. [Kontroler przypisań](https://github.com/Matt1479/medication-organizer/blob/0ae3165580b2dd3a3ccd25b50b27422090689a36/src/main/java/com/matt1479/medicationorganizer/organizers/UserOrganizerController.java) · [Kontroler modeli](https://github.com/Matt1479/medication-organizer/blob/0ae3165580b2dd3a3ccd25b50b27422090689a36/src/main/java/com/matt1479/medicationorganizer/organizers/OrganizerController.java)
+
+Odpowiedź modelu zawiera listę `compartments`. `id` identyfikuje przegródkę, `positionIndex` porządkuje ją od zera. Opcjonalny `dayOfWeek` jest nazwą dnia Java (np. `MONDAY`), a `timeOfDay` przyjmuje `MORNING`, `NOON`, `EVENING` lub `NIGHT`. `timeFrom` i `timeTo` to niezależnie opcjonalne godziny lokalne. Aplikacja buduje etykietę z numeru i dostępnych danych modelu. [CompartmentResponse](https://github.com/Matt1479/medication-organizer/blob/0ae3165580b2dd3a3ccd25b50b27422090689a36/src/main/java/com/matt1479/medicationorganizer/organizers/dto/CompartmentResponse.java) · [Przykład dwóch przypisań](../composeApp/src/androidHostTest/resources/fixtures/organizers/backend-my-assignments.json) · [Przykład układu](../composeApp/src/androidHostTest/resources/fixtures/organizers/backend-layout-two-days.json)
+
+W MOCK ekran pobiera układ w tym samym formacie i dołącza dawki z planu wybranego przypisania po `compartmentDefinitionId`. Przygotowanie dotyczy przegródki oraz okresu sesji. W LIVE dostępne są geometria i szczegóły fizyczne. Plan i przygotowanie czekają na kontrolery backendu. Brak tych danych jest jawny na ekranie.
+
 ### Roboczy katalog modeli kasetek w MOCK
 
-Backend nie ma jeszcze tras katalogu. Projekt backendu określa trasy, pola modelu i publiczny odczyt. Kształt odpowiedzi poniżej to założenie frontendu do potwierdzenia przed integracją `LIVE`. Do tego czasu repozytorium katalogu jest dostępne tylko w `MOCK`. [Projekt modelu kasetki](https://github.com/Matt1479/medication-organizer/blob/47f51ad367d9847508a0b079a03aa52bd8fc813a/docs/design.md#organizermodel) · [FE-07](https://github.com/az2kxx/fe-medication-organizer/issues/7)
-
-Wszystkie trzy odczyty są publiczne. Klient nie wysyła `Authorization` nawet przy aktywnej sesji.
+Wyszukiwanie i wybór modelu w demo FE-07 korzystają z trzech poniższych publicznych tras MOCK. Cyfrowa kasetka FE-10 używa chronionego odczytu opisanego wyżej. [FE-07](https://github.com/az2kxx/fe-medication-organizer/issues/7)
 
 | Trasa | Założona odpowiedź `200` |
 | --- | --- |
