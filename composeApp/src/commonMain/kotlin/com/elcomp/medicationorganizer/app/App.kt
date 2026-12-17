@@ -26,6 +26,7 @@ import com.elcomp.medicationorganizer.core.network.AppServices
 import com.elcomp.medicationorganizer.core.network.MockScenario
 import com.elcomp.medicationorganizer.core.session.SessionState
 import com.elcomp.medicationorganizer.core.session.SessionTokenStore
+import com.elcomp.medicationorganizer.core.time.ObserveDeviceTimeChanges
 import com.elcomp.medicationorganizer.core.ui.AppLoadingState
 import com.elcomp.medicationorganizer.features.auth.presentation.AuthFlow
 import com.elcomp.medicationorganizer.features.organizers.presentation.rememberOrganizerAssignments
@@ -84,6 +85,7 @@ fun App(
 /** The host owns and closes these services. */
 @Composable
 fun App(services: AppServices, invalidConfiguration: Boolean) {
+    ObserveDeviceTimeChanges(services.session::onDeviceTimeChanged)
     LaunchedEffect(services) {
         services.session.restore()
         services.session.monitorExpiry()
