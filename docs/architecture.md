@@ -62,6 +62,12 @@ Zakładka Historia odczytuje dane wszystkich kasetek bieżącej sesji MOCK. Wier
 
 Historia domyślnie pokazuje ostatnie siedem dni według lokalnej daty urządzenia. Po zgłoszeniu dawki z planu zakres przy pierwszym wejściu kończy się jej planowaną datą. Użytkownik może zmienić okres ręcznie lub wrócić do ostatnich siedmiu dni. Odczyt zachowuje dane obowiązujące przed dniem symulacji, również przy pierwszym otwarciu danego okresu po edycji leku. Od dnia symulacji oczekujące dawki mogą ulec przeliczeniu. Zgłoszone dawki zachowują dane także po dezaktywacji leku lub usunięciu przypisania kasetki. [Roboczy kontrakt historii](api-contract.md#historia-dawek-w-mock)
 
+## Przygotowanie kasetki FE-16 i FE-17
+
+`features/preparation` zawiera ekran startu i wznowienia przygotowania dla wybranego przypisania. `PreparationContent` przyjmuje przypisanie, repozytorium demo, operację zapisu z `MutationRunner` nawigacji i `demoRevision`. Start należy do zalogowanej nawigacji, więc wyjście z ekranu go nie przerywa. Wynik każdej próby, także `409` i utraconej odpowiedzi, jest ustalany ponownym odczytem bieżącej sesji. Potwierdzony start i **Wznów przygotowanie** otwierają kreator z FE-17. [FE-16](https://github.com/az2kxx/fe-medication-organizer/issues/16)
+
+`PreparationWizard` prowadzi przez przegródki sesji w kolejności `positionIndex`. Każdy krok pokazuje nazwę przegródki, stan i dawki z planu na okres sesji. Przegródka z dawkami może być tylko `PREPARED`, a bez dawek tylko świadomie `INTENTIONALLY_EMPTY`. Zapis każdej zmiany zastępuje lokalny stan odpowiedzią serwera, a wznowienie odczytuje postęp z konta. Zakończenie jest możliwe dopiero bez `UNCHECKED`, ale rozstrzyga serwer: `409` ponownie odczytuje sesję i wraca do pierwszej niesprawdzonej przegródki. Dawki bez fizycznej przegródki są pokazane w podsumowaniu jako „Poza kasetką” i nie blokują gotowości, zgodnie z decyzją w [FE-17](https://github.com/az2kxx/fe-medication-organizer/issues/17#issuecomment-7228895735). Kreator nie zapisuje deklaracji przyjęcia.
+
 ## Obsługa sesji
 
 Rejestracja tworzy konto i kieruje do logowania z uzupełnionym adresem e-mail. Dopiero logowanie otwiera sesję. Klient wylicza jej wygaśnięcie z `expiresInSeconds` i dodaje `Authorization: Bearer` do żądań wymagających sesji. W trybie `MOCK` fikcyjny token trafia wyłącznie do lokalnego transportu.
