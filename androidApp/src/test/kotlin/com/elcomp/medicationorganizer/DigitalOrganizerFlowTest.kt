@@ -200,6 +200,8 @@ class DigitalOrganizerFlowTest {
                         method == "POST" && path == "/api/auth/login" ->
                             """{"accessToken":"test-layout","expiresInSeconds":3600}"""
                         !authenticated || method != "GET" -> null
+                        path == "/api/preferences/me" ->
+                            """{"id":17,"userId":3,"simplifiedMode":false,"highContrast":false,"textScale":100,"updatedAt":"2026-11-02T09:00:00Z"}"""
                         path == "/api/user-organizers/me" -> assignments
                         path == "/api/organizers/86" -> model
                         else -> null
@@ -238,7 +240,10 @@ class DigitalOrganizerFlowTest {
             waitFor(hasTestTag("digital-dose-unavailable"))
             composeRule.onNodeWithTag("digital-preparation").assertExists()
             composeRule.onNodeWithTag("digital-empty").assertDoesNotExist()
-            assertEquals(setOf("/api/auth/login", "/api/user-organizers/me", "/api/organizers/86"), paths.toSet())
+            assertEquals(
+                setOf("/api/auth/login", "/api/preferences/me", "/api/user-organizers/me", "/api/organizers/86"),
+                paths.toSet(),
+            )
         } finally {
             composeRule.activityRule.scenario.onActivity { it.setContent {} }
             services.close()

@@ -1,6 +1,7 @@
 package com.elcomp.medicationorganizer.core.network
 
 import com.elcomp.medicationorganizer.core.session.SessionManager
+import com.elcomp.medicationorganizer.core.session.SessionLease
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.call.NoTransformationFoundException
@@ -44,7 +45,14 @@ internal class ApiClient(
     private val client: HttpClient,
     private val origin: String,
     private val session: SessionManager? = null,
+    private val pinnedLease: SessionLease? = null,
 ) {
+    /** Keep every request in a multi-step operation on the session that started it. */
+    suspend fun forCurrentSession(): ApiClient {
+        val lease = session?.requireSession() ?: throw ApiException(ApiError.UNAUTHORIZED)
+        return ApiClient(client, origin, session, lease)
+    }
+
     suspend inline fun <reified Response> get(path: String, requiresSession: Boolean = false): Response =
         request<Unit, Response>(HttpMethod.Get, path, null, requiresSession)
 
@@ -69,6 +77,9 @@ internal class ApiClient(
         requiresSession: Boolean = false,
     ): Response = request(HttpMethod.Patch, path, body, requiresSession)
 
+    suspend fun patch(path: String, requiresSession: Boolean = false): Unit =
+        request<Unit, Unit>(HttpMethod.Patch, path, null, requiresSession)
+
     suspend fun delete(path: String, requiresSession: Boolean = false): Unit =
         request<Unit, Unit>(HttpMethod.Delete, path, null, requiresSession)
 
@@ -79,10 +90,10 @@ internal class ApiClient(
         requiresSession: Boolean,
     ): Response {
         require(path.startsWith("/api/"))
-        val lease = if (requiresSession) {
-            session?.requireSession() ?: throw ApiException(ApiError.UNAUTHORIZED)
-        } else {
-            null
+        val lease = when {
+            pinnedLease != null -> pinnedLease.also { session?.ensureCurrent(it) }
+            requiresSession -> session?.requireSession() ?: throw ApiException(ApiError.UNAUTHORIZED)
+            else -> null
         }
         try {
             val response = client.request("$origin$path") {

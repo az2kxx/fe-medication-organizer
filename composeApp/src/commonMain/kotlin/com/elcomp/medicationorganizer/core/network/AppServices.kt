@@ -9,6 +9,8 @@ import com.elcomp.medicationorganizer.features.organizers.data.OrganizerAssignme
 import com.elcomp.medicationorganizer.features.organizers.data.OrganizerCatalogRepository
 import com.elcomp.medicationorganizer.features.organizers.data.OrganizerLayoutRepository
 import com.elcomp.medicationorganizer.features.profile.data.DemoPreferencesStore
+import com.elcomp.medicationorganizer.features.profile.data.LivePreferencesRepository
+import com.elcomp.medicationorganizer.features.profile.data.PreferencesRepository
 import com.elcomp.medicationorganizer.features.profile.data.ProfileRepository
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
@@ -35,6 +37,7 @@ class AppServices private constructor(
     val organizerLayouts = OrganizerLayoutRepository(api)
     val demo: DemoRepository? = demoSession?.let { DemoRepository(api) }
     val profile: ProfileRepository? = demoSession?.let { ProfileRepository(api) }
+    val preferences: PreferencesRepository = profile ?: LivePreferencesRepository(api)
     val organizers: OrganizerCatalogRepository? = demoSession?.let { OrganizerCatalogRepository(api) }
     val assignments: OrganizerAssignmentsRepository? = demoSession?.let { OrganizerAssignmentsRepository(api) }
     val demoRevision: StateFlow<Long> = demoSession?.revision ?: MutableStateFlow(0L).asStateFlow()
