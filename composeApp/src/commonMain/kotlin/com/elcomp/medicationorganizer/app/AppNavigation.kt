@@ -57,9 +57,9 @@ import com.elcomp.medicationorganizer.features.organizers.presentation.Organizer
 import com.elcomp.medicationorganizer.features.organizers.presentation.OrganizerAssignmentState
 import com.elcomp.medicationorganizer.features.organizers.presentation.OrganizerCatalogFlow
 import com.elcomp.medicationorganizer.features.organizers.presentation.SelectedOrganizerModel
-import com.elcomp.medicationorganizer.features.organizers.presentation.SelectedOrganizerPreparation
 import com.elcomp.medicationorganizer.features.organizers.presentation.assignmentName
 import com.elcomp.medicationorganizer.features.organizers.presentation.scheduleAssignmentNames
+import com.elcomp.medicationorganizer.features.preparation.presentation.PreparationContent
 import com.elcomp.medicationorganizer.features.profile.data.AccessibilityPreferences
 import com.elcomp.medicationorganizer.features.profile.presentation.AccessibilitySettings
 import com.elcomp.medicationorganizer.features.profile.presentation.AccountUiState
@@ -291,7 +291,14 @@ internal fun AppNavigation(
                                     message = stringResource(Res.string.preparation_empty_message),
                                 )
                                 assignmentList == null -> AssignmentListStatus(assignments)
-                                selected != null -> SelectedOrganizerPreparation(selected, demo, selectedModelName)
+                                selected != null -> PreparationContent(
+                                    demo = demo,
+                                    assignment = selected,
+                                    modelName = selectedModelName,
+                                    busy = mutations.busy,
+                                    mutate = mutations::run,
+                                    revision = dataRevision,
+                                )
                                 assignments.busy -> AppLoadingState()
                                 else -> NoSelectedAssignment()
                             }
