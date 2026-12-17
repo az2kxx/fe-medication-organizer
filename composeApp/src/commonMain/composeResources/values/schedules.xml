@@ -28,6 +28,7 @@
     <string name="schedule_valid_from">Początek (RRRR-MM-DD)</string>
     <string name="schedule_valid_until">Koniec — opcjonalnie (RRRR-MM-DD)</string>
     <string name="schedule_required">Uzupełnij to pole.</string>
+    <string name="schedule_outside_medication_dates">Daty harmonogramu wypadają poza okresem przyjmowania leku. W planie nie pojawi się żadna dawka z tego harmonogramu.</string>
     <string name="schedule_invalid_date">Wpisz istniejącą datę w formacie RRRR-MM-DD.</string>
     <string name="schedule_end_before_start">Data końca nie może być wcześniejsza niż data początku.</string>
     <string name="schedule_invalid_time">Wpisz godzinę w formacie GG:MM (00:00–23:59).</string>
