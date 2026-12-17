@@ -16,6 +16,7 @@
     <string name="medication_deactivate">Deactivate record</string>
     <string name="medication_deactivate_explanation">Future pending doses will be removed from the plan. Existing intake records will be preserved.</string>
     <string name="schedule_organizer">Organizer: %1$s</string>
+    <string name="schedule_assignment_with_number">%1$s (no. %2$d)</string>
     <string name="schedule_no_organizer_title">Assign an organizer first</string>
     <string name="schedule_no_organizer_message">Choose a model and assign it to your account in the Organizer tab, then return to this schedule.</string>
     <string name="schedule_not_set">No schedule yet. Choose “Medication schedule” to add days and times.</string>
