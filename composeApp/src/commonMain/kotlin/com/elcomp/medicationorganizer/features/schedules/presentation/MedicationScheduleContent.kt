@@ -1,6 +1,8 @@
 package com.elcomp.medicationorganizer.features.schedules.presentation
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -39,7 +41,10 @@ internal fun MedicationScheduleContent(
     LoadContent(demo, medicationId, load = { demo.medication(medicationId) to demo.optionalSchedule(medicationId) }) { (medication, schedule) ->
         val active = organizers.filter { it.active }
         if (active.isEmpty()) {
-            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
                 AppEmptyState(stringResource(Res.string.schedule_no_organizer_title), stringResource(Res.string.schedule_no_organizer_message))
                 AppActionButton(stringResource(Res.string.medication_back), onBack)
             }
@@ -50,9 +55,20 @@ internal fun MedicationScheduleContent(
                     ?: active.first().id)
             }
             var expanded by remember { mutableStateOf(false) }
-            Column(Modifier.fillMaxSize()) {
-                Text(medication.name, Modifier.padding(horizontal = 24.dp, vertical = 8.dp), style = MaterialTheme.typography.titleLarge)
-                Box(Modifier.padding(horizontal = 24.dp)) {
+            val initial = remember(schedule, medicationId) {
+                schedule?.let { ReplaceSchedule(it.validFrom, it.days, it.times, it.validUntil) }
+                    ?: ReplaceSchedule(medication.startDate, emptySet(), listOf(ScheduleTime("")), medication.endDate)
+            }
+            ScheduleEditor(
+                medicationId, initial, isSaving = busy,
+                onSave = { id, request ->
+                    val payload = request.copy(userOrganizerId = organizerId)
+                    mutate { demo.replaceSchedule(id, payload) }
+                },
+                onSaved = onSaved, onCancel = onBack,
+            ) {
+                Text(medication.name, style = MaterialTheme.typography.titleLarge)
+                Box {
                     OutlinedButton({ expanded = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("schedule-organizer")) {
                         Text(stringResource(Res.string.schedule_organizer, organizerNames[organizerId] ?: stringResource(Res.string.navigation_organizer)))
                     }
@@ -65,20 +81,6 @@ internal fun MedicationScheduleContent(
                             )
                         }
                     }
-                }
-                Box(Modifier.weight(1f)) {
-                    val initial = remember(schedule, medicationId) {
-                        schedule?.let { ReplaceSchedule(it.validFrom, it.days, it.times, it.validUntil) }
-                            ?: ReplaceSchedule(medication.startDate, emptySet(), listOf(ScheduleTime("")), medication.endDate)
-                    }
-                    ScheduleEditor(
-                        medicationId, initial, isSaving = busy,
-                        onSave = { id, request ->
-                            val payload = request.copy(userOrganizerId = organizerId)
-                            mutate { demo.replaceSchedule(id, payload) }
-                        },
-                        onSaved = onSaved, onCancel = onBack,
-                    )
                 }
             }
         }
