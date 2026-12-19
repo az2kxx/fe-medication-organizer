@@ -25,7 +25,7 @@ Otwórz katalog repozytorium w Android Studio, ustaw JDK 21 jako Gradle JDK i ws
 ./gradlew :androidApp:assembleDebug :androidApp:testDebugUnitTest :composeApp:testAndroidHostTest
 ```
 
-APK pojawi się w `androidApp/build/outputs/apk/debug/`. Testy `androidApp` obejmują rejestrację i logowanie w demo, walidację profilu, izolację kont po wylogowaniu oraz odtworzenie preferencji demo po ponownym utworzeniu aktywności. Sprawdzają też komunikaty skanera przy braku aparatu i odmowie uprawnienia, wyszukiwanie modelu kasetki po kodzie, układ przegródek i blokadę wyboru modelu nieaktywnego, nawigację w PL i EN oraz dostęp do kontrolek przy skali systemowej 200%. Testy hosta w `composeApp` sprawdzają kontrakt auth, sesję, transport oraz przebieg demo.
+APK pojawi się w `androidApp/build/outputs/apk/debug/`. Testy `androidApp` obejmują rejestrację i logowanie w demo, walidację profilu, izolację kont po wylogowaniu oraz odtworzenie preferencji demo po ponownym utworzeniu aktywności. Sprawdzają też komunikaty skanera przy braku aparatu i odmowie uprawnienia, ponowną prośbę o dostęp i wznowienie skanowania po włączeniu aparatu w ustawieniach, wyszukiwanie modelu kasetki po kodzie, układ przegródek i blokadę wyboru modelu nieaktywnego, nawigację w PL i EN oraz dostęp do kontrolek przy skali systemowej 200%. Testy hosta w `composeApp` sprawdzają kontrakt auth, sesję, transport oraz przebieg demo.
 
 Lista leków prowadzi do szczegółów, edycji i statusów FE-11 oraz edytora harmonogramu FE-12. Testy `MedicationScheduleFlowTest` sprawdzają cały przepływ, a `ScheduleEditorTest`, `ScheduleDraftTest` i `ScheduleContractTest` walidację i kontrakt. [Interfejs edytora i obowiązki hosta](docs/architecture.md#edytor-harmonogramu-fe-12)
 
@@ -129,7 +129,7 @@ Wylogowanie przywraca przypisania kasetek, roboczy plan, przygotowanie i histori
 
 ### Skaner QR
 
-**Kasetka → Dodaj kasetkę** otwiera aparat. Skaner działa na urządzeniu z aparatem lub na emulatorze Androida z kamerą wirtualną. Symulator iOS nie ma aparatu, więc pokazuje komunikat o niedostępnym aparacie i przejście do ręcznego wyboru modelu. Kody do zeskanowania w `MOCK` są w [docs/qr-demo](docs/qr-demo/README.md). Odmowę uprawnienia sprawdzisz, wyłączając dostęp do aparatu w ustawieniach aplikacji.
+**Kasetka → Dodaj kasetkę** otwiera aparat. Skaner działa na urządzeniu z aparatem lub na emulatorze Androida z kamerą wirtualną. Symulator iOS nie ma aparatu, więc pokazuje komunikat o niedostępnym aparacie i przejście do ręcznego wyboru modelu. Kody do zeskanowania w `MOCK` są w [docs/qr-demo](docs/qr-demo/README.md). Odmowę uprawnienia sprawdzisz, wyłączając dostęp do aparatu w ustawieniach aplikacji. Ekran odmowy ma przycisk **Spróbuj ponownie**. Po włączeniu dostępu w ustawieniach systemu i powrocie do aplikacji skaner uruchamia się sam.
 
 ## Praca nad zadaniami
 

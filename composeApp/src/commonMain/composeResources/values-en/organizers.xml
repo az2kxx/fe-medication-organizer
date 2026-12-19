@@ -10,6 +10,7 @@
     <string name="organizer_scan_failed">Couldn't check the code.</string>
     <string name="organizer_scan_permission_title">No camera access</string>
     <string name="organizer_scan_permission_message">To scan the code, allow camera access in the phone settings. You can also choose the model manually.</string>
+    <string name="organizer_scan_permission_retry">Try again</string>
     <string name="organizer_scan_unavailable_title">Camera unavailable</string>
     <string name="organizer_scan_unavailable_message">The camera can't be used on this device. Choose the model manually.</string>
     <string name="organizer_scan_again">Scan again</string>

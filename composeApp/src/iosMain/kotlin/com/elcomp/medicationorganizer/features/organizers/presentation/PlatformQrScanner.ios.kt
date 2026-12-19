@@ -34,12 +34,14 @@ import platform.AVFoundation.AVMetadataObjectTypeQRCode
 import platform.AVFoundation.authorizationStatusForMediaType
 import platform.AVFoundation.requestAccessForMediaType
 import platform.CoreGraphics.CGRectZero
+import platform.Foundation.NSNotificationCenter
+import platform.Foundation.NSOperationQueue
+import platform.UIKit.UIApplicationDidBecomeActiveNotification
 import platform.UIKit.UIView
-import platform.darwin.DISPATCH_QUEUE_PRIORITY_DEFAULT
 import platform.darwin.NSObject
 import platform.darwin.dispatch_async
-import platform.darwin.dispatch_get_global_queue
 import platform.darwin.dispatch_get_main_queue
+import platform.darwin.dispatch_queue_create
 
 @Composable
 internal actual fun PlatformQrScanner(
@@ -94,11 +96,35 @@ private fun CameraPreview(
     val currentOnFailure by rememberUpdatedState(onFailure)
     val capture = remember(device) { QrCapture(device) }
     DisposableEffect(capture) {
-        if (!capture.start { currentOnCode(it) }) currentOnFailure()
+        capture.start(onCode = { currentOnCode(it) }, onFailure = { currentOnFailure() })
         onDispose(capture::stop)
     }
     UIKitView(factory = { capture.view }, modifier = modifier)
 }
+
+@Composable
+internal actual fun OnCameraAccessGranted(onGranted: () -> Unit) {
+    val notify by rememberUpdatedState(onGranted)
+    DisposableEffect(Unit) {
+        fun checkAccess() {
+            if (AVCaptureDevice.authorizationStatusForMediaType(AVMediaTypeVideo) == AVAuthorizationStatusAuthorized) {
+                notify()
+            }
+        }
+        // The app becomes active again when the user returns from the system settings.
+        val observer = NSNotificationCenter.defaultCenter.addObserverForName(
+            UIApplicationDidBecomeActiveNotification, null, NSOperationQueue.mainQueue,
+        ) { _ -> checkAccess() }
+        checkAccess()
+        onDispose { NSNotificationCenter.defaultCenter.removeObserver(observer) }
+    }
+}
+
+/**
+ * startRunning and stopRunning block, so they run off the main thread. One serial queue shared by every preview keeps
+ * them in call order: leaving the scanner right after opening it cannot stop the session before it starts.
+ */
+private val cameraQueue = dispatch_queue_create("com.elcomp.medicationorganizer.camera", null)
 
 @OptIn(ExperimentalForeignApi::class)
 private class QrCapture(private val device: AVCaptureDevice) {
@@ -106,30 +132,41 @@ private class QrCapture(private val device: AVCaptureDevice) {
     private val delegate = MetadataDelegate()
     val view = PreviewView(session)
 
-    /** Returns false when the camera input or metadata output cannot be attached. */
-    fun start(onCode: (String) -> Unit): Boolean {
+    /** Reports [onFailure] on the main thread when the camera cannot be attached or does not start. */
+    fun start(onCode: (String) -> Unit, onFailure: () -> Unit) {
+        if (!configure()) {
+            onFailure()
+            return
+        }
+        delegate.onCode = onCode
+        dispatch_async(cameraQueue) {
+            session.startRunning()
+            if (!session.running) {
+                dispatch_async(dispatch_get_main_queue()) {
+                    // Ignore a failure reported after the preview has already left the screen.
+                    if (delegate.onCode != null) onFailure()
+                }
+            }
+        }
+    }
+
+    private fun configure(): Boolean {
         val input = AVCaptureDeviceInput.deviceInputWithDevice(device, null) ?: return false
         if (!session.canAddInput(input)) return false
         session.addInput(input)
         val output = AVCaptureMetadataOutput()
         if (!session.canAddOutput(output)) return false
         session.addOutput(output)
-        delegate.onCode = onCode
-        output.setMetadataObjectsDelegate(delegate, dispatch_get_main_queue())
         // Supported types are known only after the output joins the session.
+        if (AVMetadataObjectTypeQRCode !in output.availableMetadataObjectTypes) return false
+        output.setMetadataObjectsDelegate(delegate, dispatch_get_main_queue())
         output.metadataObjectTypes = listOf(AVMetadataObjectTypeQRCode)
-        // startRunning blocks until the camera is ready, so it must not run on the main thread.
-        dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT.toLong(), 0u)) {
-            session.startRunning()
-        }
         return true
     }
 
     fun stop() {
         delegate.onCode = null
-        dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT.toLong(), 0u)) {
-            session.stopRunning()
-        }
+        dispatch_async(cameraQueue) { session.stopRunning() }
     }
 }
 

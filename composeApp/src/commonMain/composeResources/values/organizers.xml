@@ -10,6 +10,7 @@
     <string name="organizer_scan_failed">Nie udało się sprawdzić kodu.</string>
     <string name="organizer_scan_permission_title">Brak dostępu do aparatu</string>
     <string name="organizer_scan_permission_message">Aby zeskanować kod, zezwól na użycie aparatu w ustawieniach telefonu. Możesz też wybrać model ręcznie.</string>
+    <string name="organizer_scan_permission_retry">Spróbuj ponownie</string>
     <string name="organizer_scan_unavailable_title">Aparat jest niedostępny</string>
     <string name="organizer_scan_unavailable_message">Nie można użyć aparatu na tym urządzeniu. Wybierz model ręcznie.</string>
     <string name="organizer_scan_again">Skanuj ponownie</string>

@@ -198,11 +198,20 @@ private fun ScanStep(
             onRetry = { state = ScanState.LookingUp(current.code) },
             modifier = Modifier.testTag("organizer-scan-failed"),
         )
-        ScanState.PermissionDenied -> AppEmptyState(
-            title = stringResource(Res.string.organizer_scan_permission_title),
-            message = stringResource(Res.string.organizer_scan_permission_message),
-            modifier = Modifier.testTag("organizer-scan-permission"),
-        )
+        ScanState.PermissionDenied -> {
+            // Access granted in the system settings resumes scanning when the user returns to this screen.
+            OnCameraAccessGranted(::scanAgain)
+            AppEmptyState(
+                title = stringResource(Res.string.organizer_scan_permission_title),
+                message = stringResource(Res.string.organizer_scan_permission_message),
+                modifier = Modifier.testTag("organizer-scan-permission"),
+            )
+            AppActionButton(
+                text = stringResource(Res.string.organizer_scan_permission_retry),
+                onClick = ::scanAgain,
+                modifier = Modifier.fillMaxWidth().testTag("organizer-scan-permission-retry"),
+            )
+        }
         ScanState.CameraUnavailable -> AppEmptyState(
             title = stringResource(Res.string.organizer_scan_unavailable_title),
             message = stringResource(Res.string.organizer_scan_unavailable_message),

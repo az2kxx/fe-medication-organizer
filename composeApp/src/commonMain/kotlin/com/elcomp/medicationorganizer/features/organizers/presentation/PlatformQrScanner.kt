@@ -23,3 +23,10 @@ internal expect fun PlatformQrScanner(
     contentDescription: String,
     modifier: Modifier = Modifier,
 )
+
+/**
+ * Calls [onGranted] when the app is in the foreground and camera access is granted, for example after the user
+ * enabled it in the system settings and returned. It never asks for the permission itself.
+ */
+@Composable
+internal expect fun OnCameraAccessGranted(onGranted: () -> Unit)

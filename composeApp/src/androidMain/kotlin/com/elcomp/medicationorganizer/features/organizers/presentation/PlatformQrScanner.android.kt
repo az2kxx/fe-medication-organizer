@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
@@ -66,6 +67,17 @@ internal actual fun PlatformQrScanner(
     }
 }
 
+@Composable
+internal actual fun OnCameraAccessGranted(onGranted: () -> Unit) {
+    val context = LocalContext.current
+    val notify by rememberUpdatedState(onGranted)
+    // Runs on entry and on every resume, which covers returning from the app's system settings.
+    LifecycleResumeEffect(context) {
+        if (context.hasCameraPermission()) notify()
+        onPauseOrDispose { }
+    }
+}
+
 private fun Context.hasCameraPermission(): Boolean =
     ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
@@ -82,10 +94,16 @@ private fun CameraPreview(onCode: (String) -> Unit, onFailure: () -> Unit, modif
 
     DisposableEffect(lifecycleOwner, previewView) {
         val mainExecutor = ContextCompat.getMainExecutor(context)
+        // ML Kit initializes through its own content provider. If that failed, report the camera as unavailable.
+        val scanner = try {
+            BarcodeScanning.getClient(
+                BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build(),
+            )
+        } catch (_: IllegalStateException) {
+            currentOnFailure()
+            return@DisposableEffect onDispose { }
+        }
         val analysisExecutor = Executors.newSingleThreadExecutor()
-        val scanner = BarcodeScanning.getClient(
-            BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build(),
-        )
         val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
         val analysis = ImageAnalysis.Builder()
             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
