@@ -50,6 +50,18 @@ Zapis przekazuje kompletny, zwalidowany payload jednokrotnie. Pola, dodawanie/us
 
 Pełne szczegóły leku oraz statusy pochodzą z repozytorium. Edycja zachowuje dokładną liczbę dziesiętną dawki, a PATCH jawnie wysyła również wyczyszczone pola opcjonalne. Zawieszenie/dezaktywacja usuwa oczekujące dawki zgodnie z polityką MOCK z #34; zarejestrowane dawki i historia nie są przepisywane. Przypisanie kasetki jest wersjonowane razem z harmonogramem, więc przeniesienie przyszłych reguł nie przenosi wstecz wcześniejszych dawek. Klient pokazuje neutralny brak przegródki zamiast tworzyć mapowanie. Pozostałe ekrany MVP zachowują własne tickety.
 
+## Lokalne przypomnienia FE-18
+
+Przypomnienia powstają na telefonie z planu i ustawień klienta. Backend nie ma endpointu wysyłki. `core/reminders` zawiera czysty `planReminders` oraz `ReminderPlatform` z implementacjami Android i iOS. `ReminderSyncEffect` w zalogowanej części aplikacji planuje wszystko od nowa przy starcie, powrocie na pierwszy plan, zmianie `demoRevision` (plan, status leku, intake, przygotowanie) i zmianie ustawień. Zakończenie sesji (wylogowanie, wygaśnięcie, odrzucony token) usuwa zaplanowane przypomnienia oraz te, które telefon już wyświetlił. Zimny start bez sesji ich nie usuwa, a kolejne logowanie zastępuje cały zestaw.
+
+- **Identyfikatory:** `dose-{doseOccurrenceId}` i `prep-{userOrganizerId}`. `replaceAll` anuluje ID spoza nowego zbioru, a ponowne zaplanowanie tego samego ID zastępuje poprzednie, więc nie ma duplikatów. Powiadomienie dawki niesie `doseOccurrenceId` i `userOrganizerId` dla FE-19: na Androidzie jako extras intencji startowej, na iOS w `userInfo`.
+- **Horyzont:** oczekujące dawki od dziś na 7 dni, najwyżej 60 przypomnień łącznie, bo iOS trzyma 64 oczekujące powiadomienia. Bez otwarcia aplikacji przez tydzień przypomnienia się kończą, o czym informują Ustawienia.
+- **Przypomnienie o przygotowaniu:** wybrany dzień tygodnia i godzina, zapisane lokalnie. Termin to ostatni taki dzień przed końcem okresu gotowej (`READY`) kasetki, a bez niej najbliższy taki dzień.
+- **Android:** `AlarmManager.setExactAndAllowWhileIdle` z `USE_EXACT_ALARM` (API 33+) lub `SCHEDULE_EXACT_ALARM` (API 31–32). Gdy system nie pozwala na dokładny alarm, zostaje `setAndAllowWhileIdle` i ostrzeżenie w Ustawieniach. `ReminderAlarmReceiver` pokazuje powiadomienie z zapisanej lokalnie specyfikacji. `ReminderRestoreReceiver` odtwarza alarmy po `BOOT_COMPLETED`, aktualizacji, `TIME_SET`, `TIMEZONE_CHANGED` i zmianie zgody na dokładne alarmy. Każdy alarm jest przeliczany z lokalnej daty i godziny w bieżącej strefie.
+- **iOS:** `UNCalendarNotificationTrigger` z lokalnymi składnikami daty. System sam przelicza zmianę strefy i pamięta powiadomienia po restarcie. Bez delegata `UNUserNotificationCenter` powiadomienie nie pokazuje się, gdy aplikacja jest na pierwszym planie. Obsługę dotknięcia i prezentację na pierwszym planie dodaje FE-19.
+- **Zgoda:** aplikacja nie pyta o nią przy starcie, tylko po włączeniu przypomnień w Ustawieniach. Odmowę i wyłączenie w systemie pokazuje czytelny stan z przejściem do ustawień telefonu.
+- **LIVE:** do czasu tras planu w backendzie nic nie jest planowane.
+
 ## Obsługa sesji
 
 Rejestracja tworzy konto i kieruje do logowania z uzupełnionym adresem e-mail. Dopiero logowanie otwiera sesję. Klient wylicza jej wygaśnięcie z `expiresInSeconds` i dodaje `Authorization: Bearer` do żądań wymagających sesji. W trybie `MOCK` fikcyjny token trafia wyłącznie do lokalnego transportu.

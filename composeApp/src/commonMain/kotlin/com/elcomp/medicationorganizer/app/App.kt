@@ -11,6 +11,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.CompositionLocalProvider
+import com.elcomp.medicationorganizer.core.reminders.LocalReminders
+import com.elcomp.medicationorganizer.core.reminders.ReminderController
+import com.elcomp.medicationorganizer.core.reminders.ReminderSyncEffect
+import com.elcomp.medicationorganizer.core.reminders.rememberReminderPlatform
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -90,6 +95,20 @@ fun App(services: AppServices, invalidConfiguration: Boolean) {
     }
 
     val session by services.session.state.collectAsState()
+    val reminderPlatform = rememberReminderPlatform()
+    val reminders = remember(reminderPlatform) { ReminderController(reminderPlatform) }
+    LaunchedEffect(reminders, session) {
+        // An ended session (sign-out, expiry, rejected token) must not leave another account's reminders behind.
+        // A cold start without a session keeps them until the next sign-in replans the whole set.
+        if ((session as? SessionState.SignedOut)?.reason != null) reminders.platform.cancelAll()
+    }
+    CompositionLocalProvider(LocalReminders provides reminders) {
+        AppContent(services, invalidConfiguration, session)
+    }
+}
+
+@Composable
+private fun AppContent(services: AppServices, invalidConfiguration: Boolean, session: SessionState) {
     when (val current = session) {
         SessionState.Restoring -> AppTheme {
             Surface {
@@ -116,6 +135,7 @@ fun App(services: AppServices, invalidConfiguration: Boolean) {
 private fun SignedInApp(services: AppServices, invalidConfiguration: Boolean) {
     val repository = services.profile
     val dataRevision by services.demoRevision.collectAsState()
+    LocalReminders.current?.let { ReminderSyncEffect(it, services, dataRevision) }
     val scope = rememberCoroutineScope()
     var savingPreferences by remember { mutableStateOf(false) }
     val assignments = rememberOrganizerAssignments(services.assignments, services.organizers)

@@ -36,6 +36,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.elcomp.medicationorganizer.core.demo.DemoRepository
 import com.elcomp.medicationorganizer.core.network.ApiSettings
+import com.elcomp.medicationorganizer.core.reminders.LocalReminders
+import com.elcomp.medicationorganizer.core.reminders.ReminderSettings
 import com.elcomp.medicationorganizer.core.network.MockScenario
 import com.elcomp.medicationorganizer.core.session.SessionStorageException
 import com.elcomp.medicationorganizer.core.ui.AppActionButton
@@ -396,6 +398,7 @@ private fun SettingsContent(
             )
             SecondaryAction(Res.string.navigation_open_profile, "navigation-open-profile", onProfile)
             AccessibilitySettings(account.preferences, savingPreferences, onSavePreferences)
+            LocalReminders.current?.let { ReminderSettings(it) }
         }
     }
     if (signOutFailed) {
