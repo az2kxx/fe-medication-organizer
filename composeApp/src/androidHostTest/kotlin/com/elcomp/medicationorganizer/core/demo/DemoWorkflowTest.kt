@@ -10,12 +10,44 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
 
 class DemoWorkflowTest {
+    @Test
+    fun newIntakeRecordsKeepEventTimesAndUseTheClockAtEachSave() = runBlocking<Unit> {
+        var now = Instant.parse("2026-11-27T09:00:00Z")
+        val clock = object : Clock {
+            override fun now(): Instant = now
+        }
+        val services = AppServices.create(ApiSettings.Mock(), sessionStore = null, clock = clock)
+        try {
+            services.signInWithDemoAccount()
+            val demo = assertNotNull(services.demo)
+            val firstMonday = demo.dailyPlan("2026-11-02").single()
+            val nextMonday = demo.dailyPlan("2026-11-09").single()
+            val occurredAt = Instant.parse("2026-11-02T08:05:00Z")
+
+            val takenAt = Instant.parse("2026-11-27T09:03:00Z")
+            now = takenAt
+            val taken = demo.recordIntake(firstMonday.id, RecordIntake(IntakeStatus.TAKEN, occurredAt))
+            val skippedAt = Instant.parse("2026-11-27T09:08:00Z")
+            now = skippedAt
+            val skipped = demo.recordIntake(nextMonday.id, RecordIntake(IntakeStatus.SKIPPED))
+
+            val history = demo.intakeHistory("2026-11-02", "2026-11-09")
+            assertEquals(listOf(taken, skipped), history)
+            assertEquals(listOf(takenAt, skippedAt), history.map { it.recordedAt })
+            assertEquals(listOf(occurredAt, null), history.map { it.occurredAt })
+        } finally {
+            services.close()
+        }
+    }
+
     @Test
     fun medicationSchedulePreparationAndIntakeShareOneDemoState() = runBlocking<Unit> {
         val services = AppServices.create(ApiSettings.Mock())

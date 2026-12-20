@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -36,6 +38,7 @@ class SessionManager internal constructor(
     private val onSessionEnded: suspend (String) -> Unit = {},
 ) {
     private val lock = Mutex()
+    private val clockRevision = MutableStateFlow(0L)
     private val currentState = MutableStateFlow<SessionState>(
         if (store == null) SessionState.SignedOut() else SessionState.Restoring,
     )
@@ -70,8 +73,11 @@ class SessionManager internal constructor(
         }
     }
 
+    internal fun onDeviceTimeChanged() = clockRevision.update { it + 1 }
+
     suspend fun monitorExpiry() {
-        state.collectLatest { signedIn ->
+        // A monotonic delay must be recalculated when the device clock or foreground state changes.
+        state.combine(clockRevision) { session, _ -> session }.collectLatest { signedIn ->
             if (signedIn !is SessionState.SignedIn) return@collectLatest
             while (true) {
                 val wait = lock.withLock {

@@ -46,7 +46,7 @@ class LiveAvailabilityTest {
             compose.onNodeWithText("Brak leków na liście").assertDoesNotExist()
 
             compose.onNodeWithTag("tab-organizer").performClick()
-            compose.onNodeWithTag("organizer-open-preparation").performScrollTo().performClick()
+            compose.onNodeWithTag("organizer-open-preparation").assertDoesNotExist()
             compose.onNodeWithText("Przygotowanie kasetki jest obecnie niedostępne w trybie LIVE.").performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Brak rozpoczętego przygotowania").assertDoesNotExist()
         } finally {

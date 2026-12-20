@@ -1,0 +1,4 @@
+[
+  {"id": 51, "userId": 11, "organizerId": 416, "displayName": "Dom", "active": true, "isDefault": true, "assignedAt": "2026-11-20T10:00:00Z"},
+  {"id": 67, "userId": 11, "organizerId": 416, "displayName": null, "active": false, "isDefault": false, "assignedAt": "2026-11-21T11:00:00Z"}
+]

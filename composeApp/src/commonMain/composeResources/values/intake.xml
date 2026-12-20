@@ -1,0 +1,25 @@
+<resources>
+    <string name="intake_report">Zgłoś dawkę leku %1$s</string>
+    <string name="intake_report_scheduled">Zgłoś dawkę leku %1$s zaplanowaną na %2$s o %3$s</string>
+    <string name="intake_title">Potwierdzenie dawki</string>
+    <string name="intake_planned">Zaplanowano na %1$s o %2$s</string>
+    <string name="intake_amount">Dawka %1$s %2$s</string>
+    <string name="intake_choice">Co chcesz zgłosić?</string>
+    <string name="intake_taken">Przyjęto</string>
+    <string name="intake_skipped">Pominięto</string>
+    <string name="intake_date">Data zdarzenia (RRRR-MM-DD)</string>
+    <string name="intake_time">Godzina zdarzenia (GG:MM, czas lokalny)</string>
+    <string name="intake_invalid_time">Sprawdź datę (RRRR-MM-DD) i godzinę (GG:MM). Przy zmianie czasu niektóre godziny są pomijane lub występują dwukrotnie.</string>
+    <string name="intake_note">Notatka (opcjonalna)</string>
+    <string name="intake_submit">Zapisz zgłoszenie</string>
+    <string name="intake_resubmit">Ponów zapis zgłoszenia</string>
+    <string name="intake_save_failed">Nie udało się potwierdzić zapisu. Możesz ponowić zgłoszenie.</string>
+    <string name="intake_refreshing">Sprawdzanie aktualnego statusu dawki…</string>
+    <string name="intake_refresh_failed">Nie udało się odczytać statusu dawki. Sprawdź go ponownie.</string>
+    <string name="intake_retry_refresh">Sprawdź status dawki</string>
+    <string name="intake_saved">Zgłoszenie zapisane</string>
+    <string name="intake_conflict">Nie udało się potwierdzić nowego zapisu. Poniżej widzisz aktualny status dawki.</string>
+    <string name="intake_unavailable">Ta dawka jest już niedostępna w planie.</string>
+    <string name="intake_closed">Zgłoszenia dla tej dawki są zamknięte.</string>
+    <string name="intake_close">Zamknij</string>
+</resources>
