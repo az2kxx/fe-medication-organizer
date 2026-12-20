@@ -9,7 +9,7 @@ Oba tryby używają tych samych DTO rejestracji i logowania. Tryb, scenariusz de
 | Tryb docelowy | Skąd pochodzą dane |
 | --- | --- |
 | `MOCK` | Lokalny transport obsługuje rejestrację i logowanie z fikcyjnymi danymi, profil i preferencje bieżącego konta, kasetki oraz robocze operacje planu, leków, przygotowania i historii. |
-| `LIVE` | Repozytorium wysyła rejestrację i logowanie do skonfigurowanego backendu. Dla kolejnych tras najpierw potwierdzamy kontrakt w kodzie i zachowanie odpowiedzi. |
+| `LIVE` | Aplikacja rejestruje i loguje użytkownika, odczytuje i zapisuje jego preferencje dostępności oraz pobiera przypisane kasetki i układ wybranego modelu ze skonfigurowanego backendu. |
 
 ## Potwierdzony kontrakt rejestracji i logowania
 
@@ -92,9 +92,25 @@ Robocze fixture błędów używają pól `timestamp`, `status`, `error`, `messag
 
 Warstwa transportu mapuje status HTTP na kategorię i lokalny komunikat `ApiException`. Działa również przy pustym body lub innym formacie odpowiedzi. `error.retryable` wskazuje, że przyczyna błędu może ustąpić. Transport wysyła każde żądanie jednokrotnie. Kod funkcji decyduje o ewentualnym ponowieniu.
 
+## Preferencje dostępności w LIVE
+
+Operacje dotyczą zalogowanego konta i wymagają `Authorization: Bearer <token>`. `GET` i `POST` zwracają obiekt z polami `id`, `userId`, `simplifiedMode`, `textScale`, `highContrast` i `updatedAt`. Klient wykorzystuje trzy wartości ustawień. Backend dopuszcza całkowitą skalę tekstu od 100 do 300 procent. [Kontroler preferencji](https://github.com/Matt1479/medication-organizer/blob/0ae3165580b2dd3a3ccd25b50b27422090689a36/src/main/java/com/matt1479/medicationorganizer/preferences/PreferencesController.java) · [Przykładowa odpowiedź](../composeApp/src/androidHostTest/resources/fixtures/preferences/live-response.json)
+
+| Operacja | Żądanie | Sukces |
+| --- | --- | --- |
+| Odczyt | `GET /api/preferences/me` | `200` z preferencjami |
+| Pierwsza konfiguracja po `404` | `POST /api/preferences` bez treści | `201` z utworzonymi preferencjami |
+| Włączenie lub wyłączenie trybu uproszczonego | `PATCH` lub `DELETE /api/preferences/me/simplified-mode` bez treści | `204` |
+| Włączenie lub wyłączenie kontrastu | `PATCH` lub `DELETE /api/preferences/me/high-contrast` bez treści | `204` |
+| Zmiana skali tekstu | `PATCH /api/preferences/me/text-scale` z obiektem `{"textScale":250}` | `204` |
+
+Jeżeli drugie urządzenie zdążyło utworzyć preferencje po pierwszym odczycie, klient ponawia odczyt bieżącego konta. Backend zwraca `400`, gdy rekord już istnieje. Przy błędzie utworzenia wynik można uznać za dostępny dopiero po odczycie istniejącego rekordu. [Serwis backendu](https://github.com/Matt1479/medication-organizer/blob/0ae3165580b2dd3a3ccd25b50b27422090689a36/src/main/java/com/matt1479/medicationorganizer/preferences/PreferencesService.java)
+
+Przed zapisem klient odczytuje stan serwera, wysyła zmiany pól edytowanych przez użytkownika i odczytuje wynik. Poszczególne ustawienia są zapisywane osobno. Po błędzie aplikacja odświeża stan konta i potwierdza zapis, gdy wszystkie edytowane pola mają żądane wartości. Przy częściowym zapisie pokazuje wartości z serwera i komunikat o błędzie. Ponowny zapis pomija wartości już ustawione na serwerze. [Przykładowe żądanie zmiany skali](../composeApp/src/androidHostTest/resources/fixtures/preferences/update-text-scale.json)
+
 ## Robocze trasy do mocków
 
-Projekt zakłada publiczny odczyt katalogu oraz uwierzytelnienie i kontrolę dostępu do pozostałych zasobów. Obecny backend udostępnia m.in. `GET /api/users/{id}` i `PATCH /api/users/change-display-name`. Odczyt przez ID jest dostępny dla uwierzytelnionych użytkowników niezależnie od właściciela profilu. Zmiana nazwy wymaga bieżącego hasła. Docelowe trasy profilu i preferencji poniżej pozostają do uzgodnienia przed integracją `LIVE`. [Kontroler użytkowników](https://github.com/Matt1479/medication-organizer/blob/47f51ad367d9847508a0b079a03aa52bd8fc813a/src/main/java/com/matt1479/medicationorganizer/users/UserController.java#L51-L81) · [Odczyt przez ID](https://github.com/Matt1479/medication-organizer/blob/47f51ad367d9847508a0b079a03aa52bd8fc813a/src/main/java/com/matt1479/medicationorganizer/users/UserService.java#L44-L50)
+Projekt demo zakłada publiczny odczyt katalogu i uwierzytelnianie pozostałych zasobów. Tabela obejmuje trasy robocze, w tym profil z edycją nazwy. Rzeczywisty backend wymaga bieżącego hasła do zmiany nazwy przez `PATCH /api/users/display-name`. [Kontroler użytkowników](https://github.com/Matt1479/medication-organizer/blob/0ae3165580b2dd3a3ccd25b50b27422090689a36/src/main/java/com/matt1479/medicationorganizer/users/UserController.java)
 
 `services.profile` udostępnia profil i preferencje. `services.organizers` udostępnia katalog modeli kasetek, a `services.assignments` ich przypisania. `services.demo` udostępnia odczyt modelu kasetki po ID, listę i dodawanie leków, zastąpienie harmonogramu, plan dnia i tygodnia, przygotowanie kasetki oraz zapis i odczyt deklaracji przyjęcia. Tabela obejmuje także trasy planowane dla kolejnych zadań. [Repozytorium profilu](../composeApp/src/commonMain/kotlin/com/elcomp/medicationorganizer/features/profile/data/ProfileRepository.kt) · [Repozytorium katalogu](../composeApp/src/commonMain/kotlin/com/elcomp/medicationorganizer/features/organizers/data/OrganizerCatalogRepository.kt) · [Repozytorium demo](../composeApp/src/commonMain/kotlin/com/elcomp/medicationorganizer/core/demo/DemoRepository.kt)
 
@@ -115,6 +131,7 @@ Projekt zakłada publiczny odczyt katalogu oraz uwierzytelnienie i kontrolę dos
 | `GET` | `/api/dose-occurrences/{id}` | Szczegóły wystąpienia dawki |
 | `POST` | `/api/dose-occurrences/{id}/intake` | Zapis deklaracji przyjęcia lub pominięcia |
 | `GET` | `/api/intake?from=YYYY-MM-DD&to=YYYY-MM-DD` | Historia deklaracji |
+| `GET` | `/api/intake?from=YYYY-MM-DD&to=YYYY-MM-DD&include=occurrences` | Widok historii wyłącznie w MOCK na potrzeby FE-15 |
 | `POST` | `/api/users/me/organizers/{id}/preparations` | Rozpoczęcie przygotowania |
 | `GET` | `/api/users/me/organizers/{id}/preparations/current` | Bieżąca sesja przygotowania |
 | `GET` | `/api/preparations/{id}` | Szczegóły sesji |
@@ -139,11 +156,30 @@ Obie trasy wymagają `Authorization: Bearer <token>` i operują na bieżącym ko
 
 W `MOCK` nieprawidłowa nazwa lub zestaw preferencji daje `400`, brak ważnej sesji daje `401`, a niedostępny magazyn preferencji daje `503`. [Implementacja tras demo](../composeApp/src/commonMain/kotlin/com/elcomp/medicationorganizer/core/network/DemoSession.kt)
 
+### Odczyt cyfrowej kasetki (FE-10)
+
+W LIVE klient pobiera aktywne przypisania z odpowiedzi `GET /api/user-organizers/me`. Dla wybranego przypisania wysyła `GET /api/organizers/{organizerId}`. Oba żądania wymagają JWT. `id` z pierwszej odpowiedzi identyfikuje konkretną przypisaną kasetkę, a `organizerId` jej model. Dwa przypisania tego samego modelu mają wspólną geometrię i osobne identyfikatory. [Kontroler przypisań](https://github.com/Matt1479/medication-organizer/blob/0ae3165580b2dd3a3ccd25b50b27422090689a36/src/main/java/com/matt1479/medicationorganizer/organizers/UserOrganizerController.java) · [Kontroler modeli](https://github.com/Matt1479/medication-organizer/blob/0ae3165580b2dd3a3ccd25b50b27422090689a36/src/main/java/com/matt1479/medicationorganizer/organizers/OrganizerController.java)
+
+Odpowiedź modelu zawiera listę `compartments`. `id` identyfikuje przegródkę, `positionIndex` porządkuje ją od zera. Opcjonalny `dayOfWeek` jest nazwą dnia Java (np. `MONDAY`), a `timeOfDay` przyjmuje `MORNING`, `NOON`, `EVENING` lub `NIGHT`. `timeFrom` i `timeTo` to niezależnie opcjonalne godziny lokalne. Aplikacja buduje etykietę z numeru i dostępnych danych modelu. [CompartmentResponse](https://github.com/Matt1479/medication-organizer/blob/0ae3165580b2dd3a3ccd25b50b27422090689a36/src/main/java/com/matt1479/medicationorganizer/organizers/dto/CompartmentResponse.java) · [Przykład dwóch przypisań](../composeApp/src/androidHostTest/resources/fixtures/organizers/backend-my-assignments.json) · [Przykład układu](../composeApp/src/androidHostTest/resources/fixtures/organizers/backend-layout-two-days.json)
+
+W MOCK ekran pobiera układ w tym samym formacie i dołącza dawki z planu wybranego przypisania po `compartmentDefinitionId`. Przygotowanie dotyczy przegródki oraz okresu sesji. W LIVE dostępne są geometria i szczegóły fizyczne. Plan i przygotowanie czekają na kontrolery backendu. Brak tych danych jest jawny na ekranie.
+
+### Przypisywanie kasetki w LIVE (FE-21)
+
+Zakładka **Kasetka** pobiera przypisania z `GET /api/user-organizers/me`. Po otwarciu formularza **Dodaj kasetkę** klient pobiera katalog i pokazuje aktywne modele. Wszystkie poniższe operacje wymagają JWT zalogowanego konta.
+
+| Metoda i ścieżka | Żądanie | Odpowiedź sukcesu |
+| --- | --- | --- |
+| `GET /api/organizers` | Bez treści | `200` z tablicą modeli w formacie odczytu cyfrowej kasetki |
+| `POST /api/user-organizers` | `organizerId` (ID modelu) i opcjonalne `displayName` | `201` z nowym przypisaniem, m.in. `id`, `organizerId`, `active`, `isDefault`, `assignedAt` |
+| `PATCH /api/user-organizers/me/{id}/default` | Bez treści, ID przypisania | `204` po ustawieniu domyślnej kasetki |
+| `DELETE /api/user-organizers/me/{id}/default` | Bez treści, ID przypisania | `204` po wyczyszczeniu wyboru domyślnej kasetki |
+
+W bazie MySQL 8.4.6 sprawdzonej z tym backendem opcjonalna nazwa ma typ `VARCHAR(255)`. Formularz liczy znaki po usunięciu skrajnych białych znaków, również gdy nazwa zawiera emoji. Dwa przypisania tego samego modelu mają osobne ID. Dotknięcie kasetki wybiera ją do podglądu. Akcja **Ustaw jako domyślną** zapisuje wybór dla konta. Po każdym zapisie klient ponownie odczytuje listę. Gdy odpowiedź na zapis zaginie, użytkownik może sprawdzić wynik na liście. Ponowienie nieudanego odczytu wysyła wyłącznie `GET`. [Kontroler backendu](https://github.com/Matt1479/medication-organizer/blob/0ae3165580b2dd3a3ccd25b50b27422090689a36/src/main/java/com/matt1479/medicationorganizer/organizers/UserOrganizerController.java) · [Żądanie przypisania](../composeApp/src/androidHostTest/resources/fixtures/organizers/backend-create-assignment-request.json) · [Odpowiedź](../composeApp/src/androidHostTest/resources/fixtures/organizers/backend-created-assignment.json)
+
 ### Roboczy katalog modeli kasetek w MOCK
 
-Backend nie ma jeszcze tras katalogu. Projekt backendu określa trasy, pola modelu i publiczny odczyt. Kształt odpowiedzi poniżej to założenie frontendu do potwierdzenia przed integracją `LIVE`. Do tego czasu repozytorium katalogu jest dostępne tylko w `MOCK`. [Projekt modelu kasetki](https://github.com/Matt1479/medication-organizer/blob/47f51ad367d9847508a0b079a03aa52bd8fc813a/docs/design.md#organizermodel) · [FE-07](https://github.com/az2kxx/fe-medication-organizer/issues/7)
-
-Wszystkie trzy odczyty są publiczne. Klient nie wysyła `Authorization` nawet przy aktywnej sesji.
+Wyszukiwanie i wybór modelu w demo FE-07 korzystają z trzech poniższych publicznych tras MOCK. Cyfrowa kasetka FE-10 używa chronionego odczytu opisanego wyżej. [FE-07](https://github.com/az2kxx/fe-medication-organizer/issues/7)
 
 | Trasa | Założona odpowiedź `200` |
 | --- | --- |
@@ -270,6 +306,12 @@ Odpowiedź `200 OK`
 }
 ```
 
+### Historia dawek w MOCK
+
+Zakres `from`–`to` dotyczy **planowanej daty dawki** i obejmuje oba końce. Zwykłe `GET /api/intake` zwraca listę zgłoszeń. Zakładka Historia używa roboczego parametru `include=occurrences`, aby otrzymać również dawki bez zgłoszenia oraz odczytać zachowane dane po usunięciu przypisania kasetki. Dotychczasowy plan dzienny wymaga aktywnego przypisania. Parametr opisuje lokalny transport demonstracyjny; sposób integracji LIVE wymaga uzgodnienia z backendem.
+
+Jeden odczyt obejmuje maksymalnie 31 dni. Rekord zawiera `occurrence` z nazwą leku, planowanym terminem i zapisaną ilością oraz jednostką dawki. Opcjonalny `record` to deklaracja przypisana przez `doseOccurrenceId`. `occurredAt` oznacza zadeklarowany czas zdarzenia, a `recordedAt` czas zapisu. Brak deklaracji pozostawia pole `record` puste, również przy statusie planu `MISSED`. [Przykład odpowiedzi](../composeApp/src/androidHostTest/resources/fixtures/history/occurrences-response.json)
+
 ### Zapis deklaracji `POST /api/dose-occurrences/50/intake`
 
 Żądanie
@@ -293,6 +335,18 @@ Odpowiedź `201 Created`
   "recordedAt": "2026-10-30T08:06:00Z"
 }
 ```
+
+W FE-14 użytkownik wybiera jedno wystąpienie dawki. Formularz wysyła `TAKEN` albo `SKIPPED`, lokalną datę i godzinę przelicza na `Instant`, a pustą notatkę pomija w JSON. W MOCK druga próba zapisu dla dawki o statusie innym niż `PENDING` zwraca `409`. Formularz odczytuje wtedy plan tej samej kasetki i daty oraz sprawdza status konkretnego ID. Gdy ten plan zwraca `404` lub `409` po usunięciu albo dezaktywacji kasetki, formularz szuka zgłoszenia dla tego samego ID w historii dnia. Nieudany odczyt można ponowić bez ponownej wysyłki deklaracji. Kontrakt LIVE dla duplikatów, korekt i obsługi czasu czeka na potwierdzenie. [Żądanie MOCK](../composeApp/src/androidHostTest/resources/fixtures/intake/record-intake-request.json) · [Odpowiedź MOCK](../composeApp/src/androidHostTest/resources/fixtures/intake/record-intake-response.json)
+
+### Rozpoczęcie i wznowienie przygotowania w MOCK
+
+FE-16 wysyła `POST /api/users/me/organizers/{id}/preparations` z identyfikatorem **przypisania** kasetki (`UserOrganizer.id`), nigdy modelu. Treść to `{"periodStart":"RRRR-MM-DD","periodEnd":"RRRR-MM-DD"}`. Okres liczy `daysCovered` modelu: koniec to początek plus `daysCovered − 1` dni. Początek nie może być wcześniejszy niż lokalne dzisiaj. Przed startem klient odczytuje plan kasetki dla okresu i nie wysyła żądania, gdy nie ma w nim dawek.
+
+Przy wejściu i po każdej próbie startu klient czyta `GET …/preparations/current`. `404` oznacza brak sesji. `IN_PROGRESS` można wznowić, a `READY` i `CANCELLED` pozwalają zacząć nowy cykl. Gdy sesja jest już w toku, MOCK zwraca `409`. Klient nie ponawia wtedy `POST`, tylko pokazuje istniejącą sesję. To samo robi po utraconej odpowiedzi.
+
+Kreator FE-17 wysyła `PATCH /api/preparations/{id}/compartments/{compartmentId}`, gdzie `compartmentId` to `CompartmentDefinition.id`, a nie `id` rekordu postępu. W przykładzie `/compartments/8` odpowiedź ma `compartmentDefinitionId: 8` i `id: 100`. Klient wysyła `PREPARED` tylko dla przegródki z dawkami w planie okresu, a `INTENTIONALLY_EMPTY` tylko dla pustej. `UNCHECKED` cofa sprawdzenie. `POST /api/preparations/{id}/complete` zwraca `READY` z `completedAt`, a przy niezgodności z aktualnym planem `409`. Dawki z `compartmentDefinitionId` spoza sesji lub równym `null` nie wymagają sprawdzenia i nie blokują `READY`.
+
+Do uzgodnienia z backendem: pełny kształt `Preparation` (postęp przegródek w odpowiedzi startu i `current`), reguła okresu względem `daysCovered`, odpowiedź `current` dla zakończonej sesji (`READY` czy `404`) i kod błędu dla drugiego startu.
 
 ### Aktualizacja przegródki `PATCH /api/preparations/30/compartments/8`
 
@@ -318,6 +372,8 @@ Odpowiedź `200 OK`
 
 `8` identyfikuje definicję przegródki, a `100` zapis postępu tej przegródki w sesji. `PREPARED` opisuje przygotowanie, a `TAKEN` deklarację dotyczącą konkretnej dawki.
 
+W trwającej sesji MOCK zmiana zaplanowanej zawartości sprawdzonej przegródki przywraca jej stan `UNCHECKED`. Pozostałe przegródki zachowują swój postęp. Próba zakończenia sesji przed ponownym sprawdzeniem zwraca `409`.
+
 ### Puste listy i dodatkowe stany
 
 Roboczy plan dnia zwraca tablicę. Dzień bez dawek zwraca `[]`. DTO odczytują też `MISSED` w planie i `CANCELLED` w sesji przygotowania. Przykłady sprawdzają dekodowanie. Reguła nadawania `MISSED` i operacja anulowania przygotowania wymagają uzgodnienia. [Pusty plan](../composeApp/src/androidHostTest/resources/fixtures/demo-contract/daily-plan-empty-response.json) · [Plan ze statusem MISSED](../composeApp/src/androidHostTest/resources/fixtures/demo-contract/daily-plan-missed-response.json) · [Sesja CANCELLED](../composeApp/src/androidHostTest/resources/fixtures/demo-contract/preparation-cancelled-response.json)
@@ -325,7 +381,7 @@ Roboczy plan dnia zwraca tablicę. Dzień bez dawek zwraca `[]`. DTO odczytują 
 ## Do uzgodnienia z backendem
 
 - Kształt odpowiedzi katalogu z sekcji o katalogu: lista bez przegródek, pusta tablica dla nieznanego kodu, obecność modeli nieaktywnych na liście i porównanie kodu bez rozróżniania wielkości liter.
-- Pełne odpowiedzi profilu, preferencji, przypisania kasetki, planu dnia i tygodnia, historii oraz sesji przygotowania. Dla przypisań trzeba też potwierdzić pełny zestaw pól `PATCH`, zasady ustawiania domyślnej kasetki i usunięcie z zachowaniem historii. Potrzebujemy także formatu pustych list, wyniku wyszukiwania QR i odpowiedzi przy braku bieżącej sesji.
+- Pełne odpowiedzi profilu, przypisania kasetki, planu dnia i tygodnia, historii oraz sesji przygotowania. Dla przypisań trzeba też potwierdzić pełny zestaw pól `PATCH`, zasady ustawiania domyślnej kasetki i usunięcie z zachowaniem historii. Potrzebujemy także formatu pustych list, wyniku wyszukiwania QR i odpowiedzi przy braku bieżącej sesji.
 - Wymagane i opcjonalne pola mutacji, w tym `form` przy dodawaniu leku, pozostają do potwierdzenia z backendem. Trzeba też potwierdzić dopuszczalne wartości `timeOfDay` oraz numerację dni tygodnia.
 - Reguły przypisania dawek do kasetki i przegródki oraz kształt odpowiedzi dla dawki bez przypisanej przegródki. Plan powinien przekazywać dane potrzebne kreatorowi i widokowi kasetki.
 - Reguła nadawania `MISSED`, zachowanie lokalnego czasu w razie zmiany strefy lub przejścia na czas letni i zimowy oraz obsługa ponownego zgłoszenia lub korekty intake.
