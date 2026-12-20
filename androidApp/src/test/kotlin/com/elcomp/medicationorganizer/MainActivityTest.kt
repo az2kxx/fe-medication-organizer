@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -279,10 +280,12 @@ class MainActivityTest {
         startFromWelcome()
         composeRule.onNodeWithTag("today-open-organizer").performScrollTo().performClick()
         composeRule.onNodeWithTag("screen-organizer").assertIsDisplayed()
+        assertSelectedModel(1, "ELC-7X2-DEMO", 14)
         openPreparation()
         composeRule.onNodeWithTag("preparation-back-organizer").performScrollTo().performClick()
         composeRule.onNodeWithTag("screen-organizer").assertIsDisplayed()
 
+        assertSelectedModel(1, "ELC-7X2-DEMO", 14)
         openPreparation()
         pressSystemBack()
         composeRule.onNodeWithTag("screen-organizer").assertIsDisplayed()
@@ -378,22 +381,20 @@ class MainActivityTest {
     fun organizerSelectionIsIndependentOfDefaultAndRestoresAcrossRecreation() {
         startFromWelcome()
         composeRule.onNodeWithTag("tab-organizer").performClick()
-        assertEventuallyDisplayed(hasTestTag("selected-assignment-1"))
+        assertSelectedModel(1, "ELC-7X2-DEMO", 14)
         openAssignment(101)
         composeRule.onNodeWithTag("assignment-set-default").performScrollTo().performClick()
         waitForNode(hasText("Aktywna · Domyślna"))
 
         pressSystemBack()
         pressSystemBack()
-        assertEventuallyDisplayed(hasTestTag("selected-assignment-1"))
+        assertSelectedModel(1, "ELC-7X2-DEMO", 14)
         openAssignments()
         composeRule.onNodeWithTag("assignment-use-101").performScrollTo().performClick()
-        assertEventuallyDisplayed(hasTestTag("selected-assignment-101"))
-        waitForNode(hasText("Kod produktu: ELC-7X3"))
-        composeRule.onNodeWithText("Liczba przegródek: 21").assertExists()
+        assertSelectedModel(101, "ELC-7X3", 21)
 
         composeRule.activityRule.scenario.recreate()
-        assertEventuallyDisplayed(hasTestTag("selected-assignment-101"))
+        assertSelectedModel(101, "ELC-7X3", 21)
         openPreparation()
         assertEventuallyDisplayed(hasTestTag("preparation-assignment-101"))
 
@@ -420,10 +421,8 @@ class MainActivityTest {
         composeRule.onNodeWithTag("organizer-select").performScrollTo().performClick()
         replaceField("organizer-assignment-name", "  Kasetka dzienna  ")
         composeRule.onNodeWithTag("organizer-assign").performScrollTo().performClick()
-        assertEventuallyDisplayed(hasTestTag("selected-assignment-102"))
-        waitForNode(hasText("Kod produktu: ELC-1X4"))
+        assertSelectedModel(102, "ELC-1X4", 4)
         composeRule.onNodeWithText("Kasetka dzienna").assertExists()
-        composeRule.onNodeWithText("Liczba przegródek: 4").assertExists()
 
         openAssignment(102)
         replaceField("assignment-name", "Kasetka podróżna")
@@ -435,7 +434,7 @@ class MainActivityTest {
         pressSystemBack()
         composeRule.onNodeWithTag("assignment-use-102").assertDoesNotExist()
         pressSystemBack()
-        assertEventuallyDisplayed(hasTestTag("selected-assignment-1"))
+        assertSelectedModel(1, "ELC-7X2-DEMO", 14)
         openAssignment(102)
         composeRule.onNodeWithTag("assignment-remove").performScrollTo().performClick()
         composeRule.onNodeWithTag("assignment-remove-confirm").performClick()
@@ -572,8 +571,21 @@ class MainActivityTest {
 
     private fun openPreparation() {
         waitForNode(hasTestTag("organizer-open-preparation"))
-        composeRule.onNodeWithTag("organizer-open-preparation").performScrollTo().performClick()
+        composeRule.onNodeWithTag("organizer-open-preparation")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .assertIsEnabled()
+            .performClick()
         composeRule.onNodeWithTag("screen-preparation").assertIsDisplayed()
+    }
+
+    private fun assertSelectedModel(assignmentId: Long, productCode: String, compartments: Int) {
+        // The card appears before its model details load and move the buttons below it.
+        assertEventuallyDisplayed(
+            hasTestTag("selected-assignment-$assignmentId") and
+                hasAnyDescendant(hasText("Kod produktu: $productCode")) and
+                hasAnyDescendant(hasText("Liczba przegródek: $compartments")),
+        )
     }
 
     private fun openAssignments() {
