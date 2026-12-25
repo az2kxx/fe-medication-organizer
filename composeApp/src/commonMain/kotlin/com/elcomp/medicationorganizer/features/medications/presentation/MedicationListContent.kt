@@ -17,7 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import com.elcomp.medicationorganizer.core.demo.DemoRepository
+import com.elcomp.medicationorganizer.features.medications.data.MedicationRepository
 import com.elcomp.medicationorganizer.core.demo.Medication
 import com.elcomp.medicationorganizer.core.network.ApiException
 import com.elcomp.medicationorganizer.core.ui.AppActionButton
@@ -34,7 +34,7 @@ private sealed interface MedicationListState {
 }
 
 @Composable
-internal fun MedicationListContent(repository: DemoRepository, revision: Long = 0, onOpen: (Long) -> Unit = {}, onAdd: () -> Unit) {
+internal fun MedicationListContent(repository: MedicationRepository, revision: Long = 0, onOpen: (Long) -> Unit = {}, onAdd: () -> Unit) {
     var retry by remember { mutableIntStateOf(0) }
     val list by produceState<MedicationListState>(MedicationListState.Loading, repository, retry, revision) {
         value = MedicationListState.Loading

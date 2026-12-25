@@ -42,7 +42,8 @@ class LiveAvailabilityTest {
             compose.activityRule.scenario.onActivity { it.setContent { App(services, false) } }
             compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("tab-medications")).fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithTag("tab-medications").performClick()
-            compose.onNodeWithText("Lista leków jest obecnie niedostępna w trybie LIVE.").performScrollTo().assertIsDisplayed()
+            compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("medications-load-error")).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithTag("medications-load-error").performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Brak leków na liście").assertDoesNotExist()
 
             compose.onNodeWithTag("tab-organizer").performClick()

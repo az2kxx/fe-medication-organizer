@@ -43,7 +43,7 @@ class MedicationDetailsContractTest {
         try {
             val demo = DemoRepository(ApiClient(client, origin, session))
             val details = demo.medication(12)
-            assertEquals("0.125", details.doseAmount.content)
+            assertEquals("0.125", details.doseAmount?.content)
             assertEquals("12.50", details.strengthValue?.content)
             assertEquals(MedicationForm.LIQUID, details.form)
             assertEquals(101L, details.userOrganizerId)

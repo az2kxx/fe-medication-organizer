@@ -9,7 +9,7 @@ Oba tryby używają tych samych DTO rejestracji i logowania. Tryb, scenariusz de
 | Tryb docelowy | Skąd pochodzą dane |
 | --- | --- |
 | `MOCK` | Lokalny transport obsługuje rejestrację i logowanie z fikcyjnymi danymi, profil i preferencje bieżącego konta, kasetki oraz robocze operacje planu, leków, przygotowania i historii. |
-| `LIVE` | Aplikacja rejestruje i loguje użytkownika, odczytuje i zapisuje jego preferencje dostępności oraz pobiera przypisane kasetki i układ wybranego modelu ze skonfigurowanego backendu. |
+| `LIVE` | Aplikacja rejestruje i loguje użytkownika, odczytuje i zapisuje jego preferencje dostępności oraz obsługuje przypisania kasetek, układ modelu, leki i harmonogramy przez API. |
 
 ## Potwierdzony kontrakt rejestracji i logowania
 
@@ -107,6 +107,29 @@ Operacje dotyczą zalogowanego konta i wymagają `Authorization: Bearer <token>`
 Jeżeli drugie urządzenie zdążyło utworzyć preferencje po pierwszym odczycie, klient ponawia odczyt bieżącego konta. Backend zwraca `400`, gdy rekord już istnieje. Przy błędzie utworzenia wynik można uznać za dostępny dopiero po odczycie istniejącego rekordu. [Serwis backendu](https://github.com/Matt1479/medication-organizer/blob/0ae3165580b2dd3a3ccd25b50b27422090689a36/src/main/java/com/matt1479/medicationorganizer/preferences/PreferencesService.java)
 
 Przed zapisem klient odczytuje stan serwera, wysyła zmiany pól edytowanych przez użytkownika i odczytuje wynik. Poszczególne ustawienia są zapisywane osobno. Po błędzie aplikacja odświeża stan konta i potwierdza zapis, gdy wszystkie edytowane pola mają żądane wartości. Przy częściowym zapisie pokazuje wartości z serwera i komunikat o błędzie. Ponowny zapis pomija wartości już ustawione na serwerze. [Przykładowe żądanie zmiany skali](../composeApp/src/androidHostTest/resources/fixtures/preferences/update-text-scale.json)
+
+## Leki i harmonogramy LIVE (FE-21)
+
+Sprawdzone z [kontrolerem z d58efc3](https://github.com/Matt1479/medication-organizer/blob/d58efc307514f300b0ad6fae3ad139aca28a591a/src/main/java/com/matt1479/medicationorganizer/medications/MedicationController.java) na Springu i testowej bazie MySQL. Wszystkie operacje wymagają JWT. Każdy zapis zwraca obiekt leku wraz z tablicą `schedules`.
+
+| Metoda i trasa | Żądanie lub znaczenie | Sukces |
+| --- | --- | --- |
+| `GET /api/medications/me` | [Leki bieżącego konta wraz z wersjami harmonogramu](../composeApp/src/androidHostTest/resources/fixtures/medications/live-mine.json) | 200 |
+| `POST /api/medications` | [Dodanie leku](../composeApp/src/androidHostTest/resources/fixtures/medications/live-create.json) z wymaganym `userOrganizerId` | 201 |
+| `PATCH /api/medications/{id}` | Edytowane dane jak przy tworzeniu, bez `userOrganizerId` | 200 |
+| `PATCH /api/medications/{id}/status` | `{"status":"SUSPENDED"}`, dostępne też `ACTIVE` i `INACTIVE` | 200 |
+| `PATCH /api/medications/{id}/schedule` | [Zastąpienie reguły](../composeApp/src/androidHostTest/resources/fixtures/medications/live-schedule.json) | 200 |
+
+Klient pobiera listę i szczegóły z `/me`. W [MedicationService](https://github.com/Matt1479/medication-organizer/blob/d58efc307514f300b0ad6fae3ad139aca28a591a/src/main/java/com/matt1479/medicationorganizer/medications/MedicationService.java) odczyt ogólnej listy i odczyt po ID nie filtrują po właścicielu. Do czasu weryfikacji po stronie backendu używamy wyłącznie fikcyjnych danych. Wybór ścieżki przez klienta nie zapewnia kontroli dostępu na serwerze.
+
+### Pola i walidacja
+
+- `userOrganizerId` to ID aktywnego przypisania. Formularz LIVE pozwala wybrać je podczas dodawania leku. Backend nie obsługuje przenoszenia leku przy edycji ani przy zmianie harmonogramu.
+- Formularz wymaga jawnego wyboru postaci (`TABLET`, `CAPSULE`, `LIQUID`, `OTHER`). Serwer domyślnie ustawia `TABLET`. Dawka w formularzu jest dodatnia, a `doseUnit` przyjmuje `TABLET`, `CAPSULE`, `ML`, `DROP`, `PUFF`, `UNIT`, `MG` lub `MCG`. Odczyt obsługuje także lek bez dawki i jednostki.
+- Moc wymaga pary wartość i jednostka. Serwer przy PATCH pomija parę pustych pól, więc klient blokuje usuwanie już zapisanej mocy. W badanym schemacie dawka i moc mają typ `DECIMAL(38,2)`. Klient przesyła liczby JSON, przyjmuje przecinek lub kropkę i blokuje zapis wymagający zaokrąglenia.
+- Dni mają nazwy `MONDAY`…`SUNDAY`. `time` to lokalna godzina, np. `09:00` w żądaniu i `09:00:00` w odpowiedzi. Opcjonalne `timeOfDay` obsługuje `MORNING`, `NOON`, `EVENING`, `NIGHT`. Klient pokazuje wersję z `replacedAt == null`, także dla przyszłej daty początku. Nie wyprowadza z niej historii ani planu dawek.
+- Nowa reguła zaczyna się najwcześniej dzisiaj i mieści w datach leku. Serwer porównuje dzień ze swoim zegarem. Zwraca `400` m.in. dla duplikatów, błędnych dat i identycznej reguły. [Porównanie](https://github.com/Matt1479/medication-organizer/blob/d58efc307514f300b0ad6fae3ad139aca28a591a/src/main/java/com/matt1479/medicationorganizer/medications/MedicationScheduleService.java) nie uwzględnia samej zmiany `timeOfDay`.
+- Po błędzie odczytu można ponowić żądanie. Po utracie potwierdzenia POST aplikacja kieruje użytkownika do sprawdzenia listy. Nie ponawia automatycznie zapisów. `401` kończy sesję.
 
 ## Robocze trasy do mocków
 
@@ -382,7 +405,7 @@ Roboczy plan dnia zwraca tablicę. Dzień bez dawek zwraca `[]`. DTO odczytują 
 
 - Kształt odpowiedzi katalogu z sekcji o katalogu: lista bez przegródek, pusta tablica dla nieznanego kodu, obecność modeli nieaktywnych na liście i porównanie kodu bez rozróżniania wielkości liter.
 - Pełne odpowiedzi profilu, przypisania kasetki, planu dnia i tygodnia, historii oraz sesji przygotowania. Dla przypisań trzeba też potwierdzić pełny zestaw pól `PATCH`, zasady ustawiania domyślnej kasetki i usunięcie z zachowaniem historii. Potrzebujemy także formatu pustych list, wyniku wyszukiwania QR i odpowiedzi przy braku bieżącej sesji.
-- Wymagane i opcjonalne pola mutacji, w tym `form` przy dodawaniu leku, pozostają do potwierdzenia z backendem. Trzeba też potwierdzić dopuszczalne wartości `timeOfDay` oraz numerację dni tygodnia.
+- Kontrola właściciela dla pozostałych odczytów leków, zmiana samej pory dnia i docelowa precyzja ułamków dawki oraz mocy.
 - Reguły przypisania dawek do kasetki i przegródki oraz kształt odpowiedzi dla dawki bez przypisanej przegródki. Plan powinien przekazywać dane potrzebne kreatorowi i widokowi kasetki.
 - Reguła nadawania `MISSED`, zachowanie lokalnego czasu w razie zmiany strefy lub przejścia na czas letni i zimowy oraz obsługa ponownego zgłoszenia lub korekty intake.
 - Lista wymaganych przegródek do zakończenia przygotowania, sposób wskazania braków przy `409`, format błędów, kody domenowe i błędy poszczególnych pól walidacji.

@@ -17,7 +17,7 @@ internal data class MedicationDraft(
     val strengthUnit: String = "",
     val form: MedicationForm? = null,
 ) {
-    fun validate(): MedicationDraftValidation {
+    fun validate(live: Boolean = false): MedicationDraftValidation {
         val errors = mutableMapOf<MedicationField, MedicationFieldError>()
         val name = name.trim()
         val amount = doseAmount.trim()
@@ -41,6 +41,14 @@ internal data class MedicationDraft(
         if (strengthNumber == null && (strength.isNotEmpty() || strengthUnit.isNotEmpty())) {
             errors[MedicationField.STRENGTH_VALUE] =
                 if (strength.isEmpty()) MedicationFieldError.REQUIRED else MedicationFieldError.POSITIVE_DECIMAL
+        }
+
+        if (live) {
+            if (name.count { !it.isLowSurrogate() } > 255) errors[MedicationField.NAME] = MedicationFieldError.TOO_LONG
+            if (strengthUnit.count { !it.isLowSurrogate() } > 255) errors[MedicationField.STRENGTH_UNIT] = MedicationFieldError.TOO_LONG
+            if (form == null) errors[MedicationField.FORM] = MedicationFieldError.REQUIRED
+            if (amountNumber != null && !amountNumber.fitsDatabase()) errors[MedicationField.DOSE_AMOUNT] = MedicationFieldError.PRECISION
+            if (strengthNumber != null && !strengthNumber.fitsDatabase()) errors[MedicationField.STRENGTH_VALUE] = MedicationFieldError.PRECISION
         }
 
         val startValid = start.isCalendarDate()
@@ -78,9 +86,13 @@ internal data class MedicationDraftValidation(
     val errors: Map<MedicationField, MedicationFieldError>,
 )
 
-internal enum class MedicationField { NAME, DOSE_AMOUNT, DOSE_UNIT, START_DATE, END_DATE, STRENGTH_VALUE, STRENGTH_UNIT }
+internal enum class MedicationField { NAME, DOSE_AMOUNT, DOSE_UNIT, START_DATE, END_DATE, STRENGTH_VALUE, STRENGTH_UNIT, FORM }
 
-internal enum class MedicationFieldError { REQUIRED, POSITIVE_DECIMAL, INVALID_DATE, END_BEFORE_START }
+internal enum class MedicationFieldError { REQUIRED, POSITIVE_DECIMAL, INVALID_DATE, END_BEFORE_START, PRECISION, TOO_LONG }
+
+// MySQL DECIMAL(38,2). Trailing zeros do not change the stored value.
+private fun JsonPrimitive.fitsDatabase() =
+    content.substringBefore('.').length <= 36 && content.substringAfter('.', "").trimEnd('0').length <= 2
 
 private val decimalFormat = Regex("(?:[0-9]+(?:[.,][0-9]+)?|[.,][0-9]+)")
 private val dateFormat = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}")

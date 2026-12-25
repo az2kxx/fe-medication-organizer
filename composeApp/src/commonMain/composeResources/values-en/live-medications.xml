@@ -1,0 +1,21 @@
+<resources>
+    <string name="live_need_organizer">Assign an organizer to your account first. Return to Medications to add a medication.</string>
+    <string name="live_pick_organizer">Choose the organizer for this medication. The assignment cannot be changed after saving.</string>
+    <string name="live_tablet">tablet</string>
+    <string name="live_capsule">capsule</string>
+    <string name="live_drop">drop</string>
+    <string name="live_puff">puff</string>
+    <string name="live_unit">unit</string>
+    <string name="live_strength_form">Medication form and optional strength</string>
+    <string name="live_keep_strength">Saved strength cannot be removed. Enter the value and unit.</string>
+    <string name="live_precision">Enter at most 36 whole digits and 2 decimal places.</string>
+    <string name="live_deactivate">This medication will be marked inactive in your account.</string>
+    <string name="live_schedule_dates">Start today or later, within the medication dates. If the medication has an end date, the schedule must also end by that date.</string>
+    <string name="live_schedule_rejected">The server rejected the change. Check the dates, days and times. Changing only a time-of-day label does not replace the schedule.</string>
+    <string name="live_suspend">Suspend entry</string>
+    <string name="live_resume">Activate entry</string>
+    <string name="live_rule">Saved schedule</string>
+    <string name="live_limit">Enter at most 255 characters.</string>
+    <string name="live_unknown_create">Could not confirm the save. Return to the list and check whether the medication was added before trying again.</string>
+    <string name="live_missing_assignment">This organizer is no longer available. Return to the list and select an active organizer.</string>
+</resources>

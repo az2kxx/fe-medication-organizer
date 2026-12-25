@@ -10,6 +10,8 @@ import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.elcomp.medicationorganizer.core.demo.*
+import com.elcomp.medicationorganizer.features.medications.data.MedicationRepository
+import com.elcomp.medicationorganizer.features.schedules.presentation.LiveScheduleSummary
 import com.elcomp.medicationorganizer.core.network.ApiException
 import com.elcomp.medicationorganizer.core.ui.*
 import com.elcomp.medicationorganizer.features.organizers.data.UserOrganizer
@@ -20,7 +22,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 @OptIn(ExperimentalComposeUiApi::class)
 internal fun MedicationDetailsContent(
-    demo: DemoRepository,
+    repository: MedicationRepository,
     medicationId: Long,
     busy: Boolean,
     mutate: suspend (suspend () -> Unit) -> Unit,
@@ -35,17 +37,17 @@ internal fun MedicationDetailsContent(
     var retry by remember { mutableIntStateOf(0) }
     var failed by remember { mutableStateOf(false) }
     BackHandler(enabled = editing) { if (!busy) editing = false }
-    LoadContent(demo, medicationId, retry, if (editing) Unit else revision, load = { demo.medication(medicationId) }) { medication ->
+    LoadContent(repository, medicationId, retry, if (editing) Unit else revision, load = { repository.medication(medicationId) }) { medication ->
         LaunchedEffect(medication.status) {
             if (medication.status == MedicationStatus.INACTIVE) confirmInactive = false
         }
         if (editing) {
             AddMedicationContent(
-                demo, initial = medication, isSaving = busy, backLabel = Res.string.medication_cancel_edit,
+                live = repository !is DemoRepository, initial = medication, isSaving = busy, backLabel = Res.string.medication_cancel_edit,
                 onBack = { editing = false },
                 onSave = { request ->
                     mutate {
-                        demo.updateMedication(medicationId, UpdateMedication(request.name, request.doseAmount, request.doseUnit,
+                        repository.updateMedication(medicationId, UpdateMedication(request.name, request.doseAmount, request.doseUnit,
                             request.startDate, request.endDate, request.strengthValue, request.strengthUnit, request.form))
                     }
                 },
@@ -53,7 +55,11 @@ internal fun MedicationDetailsContent(
             )
         } else {
             Text(medication.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.testTag("medication-details-name"))
-            Text("${medication.doseAmount.content} ${medication.doseUnit}")
+            medication.doseAmount?.let { amount ->
+                val unit = medication.doseUnit.orEmpty()
+                val label = if (repository is DemoRepository) unit else doseUnitLabel(unit)
+                Text("${amount.content} $label")
+            }
             Text(stringResource(Res.string.medication_dates_summary, medication.startDate, medication.endDate ?: stringResource(Res.string.full_no_end)))
             medication.strengthValue?.let { Text(stringResource(Res.string.medication_strength_summary, it.content, medication.strengthUnit.orEmpty())) }
             medication.form?.let { Text(stringResource(formLabel(it))) }
@@ -61,15 +67,21 @@ internal fun MedicationDetailsContent(
             if (failed) AppErrorState(stringResource(Res.string.medication_save_failed))
             AppActionButton(stringResource(Res.string.full_edit), { editing = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("medication-edit"))
             AppActionButton(stringResource(Res.string.schedule_title), { onSchedule(medicationId) }, enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("medication-open-schedule"))
-            MedicationSchedulePreview(demo, medicationId, organizers, organizerNames, retry)
+            if (repository is DemoRepository) {
+                MedicationSchedulePreview(repository, medicationId, organizers, organizerNames, retry)
+            } else {
+                LiveScheduleSummary(medication)
+            }
             suspend fun setStatus(status: MedicationStatus) {
                 failed = false
-                try { mutate { demo.updateMedicationStatus(medicationId, UpdateMedicationStatus(status)) }; retry++ }
+                try { mutate { repository.updateMedicationStatus(medicationId, UpdateMedicationStatus(status)) }; retry++ }
                 catch (_: ApiException) { failed = true }
             }
+            val suspendLabel = if (repository is DemoRepository) Res.string.medication_suspend else Res.string.live_suspend
+            val resumeLabel = if (repository is DemoRepository) Res.string.medication_resume else Res.string.live_resume
             if (medication.status != MedicationStatus.INACTIVE) {
                 AppSubmitButton(
-                    stringResource(if (medication.status == MedicationStatus.ACTIVE) Res.string.medication_suspend else Res.string.medication_resume),
+                    stringResource(if (medication.status == MedicationStatus.ACTIVE) suspendLabel else resumeLabel),
                     onSubmit = { setStatus(if (medication.status == MedicationStatus.ACTIVE) MedicationStatus.SUSPENDED else MedicationStatus.ACTIVE) },
                     enabled = !busy, isSaving = busy, modifier = Modifier.fillMaxWidth().testTag("medication-toggle-status"),
                 )
@@ -77,13 +89,13 @@ internal fun MedicationDetailsContent(
                     Text(stringResource(Res.string.medication_deactivate))
                 }
             } else {
-                AppSubmitButton(stringResource(Res.string.medication_resume), { setStatus(MedicationStatus.ACTIVE) }, enabled = !busy, isSaving = busy,
+                AppSubmitButton(stringResource(resumeLabel), { setStatus(MedicationStatus.ACTIVE) }, enabled = !busy, isSaving = busy,
                     modifier = Modifier.fillMaxWidth().testTag("medication-toggle-status"))
             }
             if (confirmInactive && medication.status != MedicationStatus.INACTIVE) AlertDialog(
                 onDismissRequest = { if (!busy) confirmInactive = false },
                 title = { Text(stringResource(Res.string.medication_deactivate)) },
-                text = { Text(stringResource(Res.string.medication_deactivate_explanation)) },
+                text = { Text(stringResource(if (repository is DemoRepository) Res.string.medication_deactivate_explanation else Res.string.live_deactivate)) },
                 confirmButton = { AppSubmitButton(stringResource(Res.string.medication_deactivate), {
                     setStatus(MedicationStatus.INACTIVE); confirmInactive = false
                 }, enabled = !busy, isSaving = busy, modifier = Modifier.testTag("medication-confirm-deactivate")) },
