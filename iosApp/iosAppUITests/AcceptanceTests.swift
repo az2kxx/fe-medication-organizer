@@ -50,6 +50,14 @@ final class AcceptanceTests: XCTestCase {
         let plan = button("today-open-plan", polish ? "Otwórz plan dawek" : "Open dose plan")
         plan.tap()
         XCTAssertTrue(app.otherElements["screen-plan"].waitForExistence(timeout: 5))
+        // With a dose today and large text only the top edge of its card may be in the viewport.
+        let card = app.otherElements.matching(NSPredicate(format: "identifier BEGINSWITH 'plan-dose-'")).firstMatch
+        if card.exists && card.frame.height < 44 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.47))
+            start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
+            XCTAssertGreaterThanOrEqual(card.frame.height, 44)
+        }
         try audit()
         let previous = button("plan-previous", polish ? "Poprzedni dzień" : "Previous day")
         let range = app.descendants(matching: .any)["plan-range"]
@@ -98,7 +106,10 @@ final class AcceptanceTests: XCTestCase {
         for _ in 0..<6 {
             if control.waitForExistence(timeout: 2), control.isHittable,
                control.frame.height >= 44, !control.label.isEmpty { break }
-            app.swipeUp(velocity: .slow)
+            // End the drag at rest so the next tap activates the control instead of stopping a fling.
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.68))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.32))
+            start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
         }
         XCTAssertTrue(control.isHittable, label)
         XCTAssertEqual(control.label, label)
