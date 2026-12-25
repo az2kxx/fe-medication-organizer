@@ -139,6 +139,17 @@ W LIVE wybierz **Kasetka → Dodaj kasetkę**, wybierz model, wpisz opcjonalną 
 2. Wróć do zarządzania, wybierz znowu pierwszą kasetkę, a zapasową nazwij inaczej i ustaw jako domyślną. Sprawdź, że tylko zapasowa ma oznaczenie domyślnej, a bieżący wybór wskazuje pierwszą kasetkę.
 3. Wybierz **Wybierz model kasetki**, otwórz model i wybierz **Wybierz ten model**. Wpisz fikcyjną nazwę i kliknij **Przypisz kasetkę**. Wróć do zarządzania, zdezaktywuj nowe przypisanie, aktywuj je ponownie, a następnie usuń je przez **Usuń przypisanie**. [Kontrakt przypisań](docs/api-contract.md#robocze-przypisania-kasetek-w-mock)
 
+### Przypomnienia (FE-18)
+
+**Wypróbuj demo → Ustawienia → Włącz przypomnienia** prosi o zgodę na powiadomienia. Po zgodzie aplikacja planuje przypomnienia o oczekujących dawkach na 7 dni naprzód. Opcjonalnie planuje też przypomnienie o przygotowaniu kasetki w wybranym dniu i godzinie. Te ustawienia zostają tylko na telefonie. Plan odświeża się przy każdym otwarciu aplikacji i po każdej zmianie danych.
+
+Sprawdzenie na urządzeniu lub emulatorze:
+
+1. Dodaj lek z harmonogramem na najbliższe minuty, włącz przypomnienia i zablokuj ekran albo zamknij aplikację. Powiadomienie pokaże godzinę, lek, ilość i przegródkę, jeśli plan ją podaje. Dotknięcie otwiera aplikację.
+2. Android: `adb reboot`, a potem `adb shell dumpsys alarm | grep elcomp-reminder`. Alarmy wracają po restarcie, bez otwierania aplikacji. Zmiana strefy czasowej w ustawieniach systemu zachowuje lokalną godzinę dawki.
+3. iOS: powiadomienia pokazują się, gdy aplikacja jest w tle. Zmiana strefy czasowej zachowuje lokalną godzinę, bo przypomnienia używają lokalnych składników daty.
+4. Odmowa zgody pokazuje w Ustawieniach stan wyłączonych powiadomień i przycisk do ustawień telefonu. Wylogowanie usuwa zaplanowane przypomnienia oraz te, które są już widoczne w centrum powiadomień.
+
 ## Test kontraktu LIVE dla kasetek (FE-21)
 
 Uruchom lokalny backend Mateusza z osobną testową bazą MySQL pod adresem `http://127.0.0.1:8080`, następnie wykonaj poniższe polecenie z katalogu głównego frontendu. Wystarczy Python 3. Każde uruchomienie tworzy w bazie nowe fikcyjne konto, model z dwiema przegródkami i dwa przypisania tego modelu. Te rekordy pozostają w bazie po teście. [Uruchomienie Spring i MySQL](https://github.com/Matt1479/medication-organizer/blob/0ae3165580b2dd3a3ccd25b50b27422090689a36/README.md#getting-started)
