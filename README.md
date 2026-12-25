@@ -150,6 +150,18 @@ Sprawdzenie na urządzeniu lub emulatorze:
 3. iOS: powiadomienia pokazują się, gdy aplikacja jest w tle. Zmiana strefy czasowej zachowuje lokalną godzinę, bo przypomnienia używają lokalnych składników daty.
 4. Odmowa zgody pokazuje w Ustawieniach stan wyłączonych powiadomień i przycisk do ustawień telefonu. Wylogowanie usuwa zaplanowane przypomnienia oraz te, które są już widoczne w centrum powiadomień.
 
+## Test kontraktu LIVE dla kasetek (FE-21)
+
+Uruchom lokalny backend Mateusza z osobną testową bazą MySQL pod adresem `http://127.0.0.1:8080`, następnie wykonaj poniższe polecenie z katalogu głównego frontendu. Wystarczy Python 3. Każde uruchomienie tworzy w bazie nowe fikcyjne konto, model z dwiema przegródkami i dwa przypisania tego modelu. Te rekordy pozostają w bazie po teście. [Uruchomienie Spring i MySQL](https://github.com/Matt1479/medication-organizer/blob/0ae3165580b2dd3a3ccd25b50b27422090689a36/README.md#getting-started)
+
+```bash
+python3 scripts/smoke_live_organizers.py
+```
+
+Test sprawdza rejestrację, logowanie i odpowiedź `401` przy odczycie bez JWT. Porównuje identyfikatory i układ przegródek zwracane przez listę katalogową, wyszukiwanie po kodzie produktu lub QR oraz odczyt po ID modelu z przypisania. Dla znanego kodu oczekuje pojedynczego obiektu, dla nieznanego kodu `404`, przy powtórzonym modelu `409`, a przy przypisaniu z ID modelu równym zero `400`.
+
+Test ustawia pierwszą kasetkę jako domyślną, przenosi wybór na drugą i na końcu go czyści. Po każdym kroku odczytuje `GET /api/user-organizers/me` i sprawdza stan obu przypisań. Wynik `OK` oznacza, że cały scenariusz przeszedł. [Sprawdzona wersja backendu `0ae3165`](https://github.com/Matt1479/medication-organizer/commit/0ae3165580b2dd3a3ccd25b50b27422090689a36)
+
 ## Praca nad zadaniami
 
 Utwórz osobną gałąź z aktualnego `origin/codex/mvp-frontend` dla każdego issue i wybierz `codex/mvp-frontend` jako bazę PR. W PR opisz efekt, wykonane sprawdzenia i zależności. GitHub Actions buduje APK, uruchamia testy Androida i kompiluje aplikację na symulator iOS dla PR oraz po pushu na gałąź integracyjną.

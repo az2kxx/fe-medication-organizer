@@ -24,6 +24,9 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
+        with:
+          # Only pushes to the integration and default branches can populate the cache.
+          cache-read-only: ${{ github.event_name != 'push' }}
       - name: Assemble APK and run startup and contract tests
         run: ./gradlew --no-daemon :androidApp:assembleDebug :androidApp:testDebugUnitTest :composeApp:testAndroidHostTest
 
