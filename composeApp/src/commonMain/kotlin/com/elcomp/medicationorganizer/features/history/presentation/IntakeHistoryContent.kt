@@ -28,7 +28,10 @@ import androidx.compose.ui.unit.dp
 import com.elcomp.medicationorganizer.core.demo.DEMO_DATE
 import com.elcomp.medicationorganizer.core.demo.DOSE_HISTORY_MAX_DAYS
 import com.elcomp.medicationorganizer.core.demo.DemoRepository
+import androidx.compose.runtime.remember
+import com.elcomp.medicationorganizer.features.intake.data.DemoIntakeRepository
 import com.elcomp.medicationorganizer.core.demo.DoseHistoryEntry
+import com.elcomp.medicationorganizer.features.intake.data.IntakeRepository
 import com.elcomp.medicationorganizer.core.demo.DoseStatus
 import com.elcomp.medicationorganizer.core.demo.IntakeStatus
 import com.elcomp.medicationorganizer.core.time.currentLocalDate
@@ -46,6 +49,11 @@ private const val HISTORY_PAGE_SIZE = 24
 
 @Composable
 fun IntakeHistoryContent(demo: DemoRepository, revision: Long, initialEndDate: String? = null) {
+    IntakeHistoryContent(remember(demo) { DemoIntakeRepository(demo) }, revision, initialEndDate)
+}
+
+@Composable
+internal fun IntakeHistoryContent(repository: IntakeRepository, revision: Long, initialEndDate: String? = null) {
     var to by rememberSaveable { mutableStateOf(initialEndDate ?: currentLocalDate()) }
     var from by rememberSaveable { mutableStateOf(shiftDate(to, -6)) }
     var editing by rememberSaveable { mutableStateOf(false) }
@@ -64,24 +72,28 @@ fun IntakeHistoryContent(demo: DemoRepository, revision: Long, initialEndDate: S
                 Modifier.testTag("history-range").semantics { heading() },
                 style = MaterialTheme.typography.titleMedium,
             )
-            val context = if (to >= DEMO_DATE) Res.string.history_after_demo_day else Res.string.history_demo_day
-            Text(stringResource(context, DEMO_DATE), style = MaterialTheme.typography.bodyMedium)
+            if (repository.reportsOnly) {
+                Text(stringResource(Res.string.history_reports_only))
+            } else {
+                val context = if (to >= DEMO_DATE) Res.string.history_after_demo_day else Res.string.history_demo_day
+                Text(stringResource(context, DEMO_DATE), style = MaterialTheme.typography.bodyMedium)
+            }
             OutlinedButton(
                 onClick = { editing = true },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("history-edit-range"),
             ) { Text(stringResource(Res.string.history_change_range)) }
 
-            key(demo, from, to, revision) {
-                LoadContent(load = { demo.doseHistory(from, to) }) { entries ->
+            key(repository, from, to, revision) {
+                LoadContent(load = { repository.history(from, to) }) { entries ->
                     if (entries.isEmpty()) {
                         AppEmptyState(
-                            stringResource(Res.string.history_no_doses),
+                            stringResource(if (repository.reportsOnly) Res.string.history_no_records else Res.string.history_no_doses),
                             stringResource(Res.string.history_try_range),
                             Modifier.testTag("history-empty"),
                         )
                     }
                     for (entry in entries.take(visibleCount)) {
-                        key(entry.occurrence.id) { HistoryDoseCard(entry) }
+                        key(entry.occurrence.id, entry.record?.id) { HistoryDoseCard(entry) }
                     }
                     if (visibleCount < entries.size) {
                         OutlinedButton(
@@ -188,7 +200,9 @@ private fun HistoryDoseCard(entry: DoseHistoryEntry) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(dose.medicationName, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
             Text(stringResource(Res.string.history_planned, dose.scheduledDate, dose.scheduledTime))
-            Text(stringResource(Res.string.history_amount, dose.doseAmountSnapshot.content, dose.doseUnitSnapshot))
+            if (dose.doseAmountSnapshot != null && dose.doseUnitSnapshot != null) {
+                Text(stringResource(Res.string.history_amount, dose.doseAmountSnapshot.content, dose.doseUnitSnapshot))
+            }
             Text(stringResource(status), Modifier.testTag("history-status-$id"), style = MaterialTheme.typography.labelLarge)
             if (record == null) {
                 Text(stringResource(Res.string.history_no_report), Modifier.testTag("history-no-report-$id"))

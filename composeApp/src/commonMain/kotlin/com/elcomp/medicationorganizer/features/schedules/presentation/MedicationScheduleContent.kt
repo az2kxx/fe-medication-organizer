@@ -132,7 +132,9 @@ internal fun MedicationSchedulePreview(
                         OutlinedCard(Modifier.fillMaxWidth().testTag("schedule-preview-dose-${dose.id}")) {
                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text("${dose.scheduledDate} · ${dose.scheduledTime}", style = MaterialTheme.typography.titleMedium)
-                                Text("${dose.doseAmountSnapshot.content} ${dose.doseUnitSnapshot}")
+                                if (dose.doseAmountSnapshot != null && dose.doseUnitSnapshot != null) {
+                                    Text("${dose.doseAmountSnapshot.content} ${dose.doseUnitSnapshot}")
+                                }
                                 Text(stringResource(doseStatusLabel(dose.status)))
                                 val label = preview.model?.compartments?.firstOrNull { it.id == dose.compartmentDefinitionId }?.label
                                 Text(label ?: stringResource(Res.string.schedule_no_compartment))

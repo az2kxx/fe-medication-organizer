@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.elcomp.medicationorganizer.core.demo.DemoRepository
+import com.elcomp.medicationorganizer.features.plan.data.PlanRepository
 import com.elcomp.medicationorganizer.core.ui.AppActionButton
 import com.elcomp.medicationorganizer.core.ui.AppLoadingState
 import com.elcomp.medicationorganizer.core.ui.AppSubmitButton
@@ -119,25 +120,26 @@ private fun LiveAssignmentList(
 }
 
 @Composable
-internal fun LiveAssignedLayout(repository: OrganizerLayoutRepository, assignmentId: Long?) {
+internal fun LiveAssignedLayout(repository: OrganizerLayoutRepository, plans: PlanRepository, assignmentId: Long?) {
     LoadContent(repository, assignmentId, load = {
         repository.assignedOrganizers().firstOrNull { it.id == assignmentId && it.active }
     }) { selected ->
         if (selected == null) Text(stringResource(Res.string.layout_assignment_unavailable))
-        else AssignedOrganizerLayout(repository, null, selected, 0L)
+        else AssignedOrganizerLayout(repository, plans, null, selected, 0L)
     }
 }
 
 @Composable
 internal fun AssignedOrganizerLayout(
     repository: OrganizerLayoutRepository,
+    plans: PlanRepository,
     demo: DemoRepository?,
     assignment: UserOrganizer,
     revision: Long,
 ) {
     key(repository, assignment.id, assignment.organizerModelId) {
         LoadContent(load = { repository.model(assignment.organizerModelId) }) { model ->
-            DigitalOrganizerContent(demo, model, assignment, revision)
+            DigitalOrganizerContent(plans, demo, model, assignment, revision)
         }
     }
 }

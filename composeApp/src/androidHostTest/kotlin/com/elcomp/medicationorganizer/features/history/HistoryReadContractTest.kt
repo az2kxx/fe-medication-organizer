@@ -57,7 +57,7 @@ class HistoryReadContractTest {
             assertEquals(1, requests)
             assertEquals(listOf(52L, 51L), rows.map { it.occurrence.id })
             assertEquals(DoseStatus.MISSED, rows.first().occurrence.status)
-            assertEquals("0.25", rows.first().occurrence.doseAmountSnapshot.content)
+            assertEquals("0.25", rows.first().occurrence.doseAmountSnapshot?.content)
             assertNull(rows.first().record)
             val skipped = assertNotNull(rows.last().record)
             assertEquals(rows.last().occurrence.id, skipped.doseOccurrenceId)

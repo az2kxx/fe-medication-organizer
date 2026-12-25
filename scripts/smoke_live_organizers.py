@@ -13,7 +13,7 @@ ASSIGNMENTS = "/api/user-organizers"
 MINE = ASSIGNMENTS + "/me"
 
 
-class LiveOrganizerSmoke(unittest.TestCase):
+class LocalApi(unittest.TestCase):
     token = None
 
     def request(self, method, path, status, payload=None):
@@ -42,6 +42,8 @@ class LiveOrganizerSmoke(unittest.TestCase):
         self.assertIs(type(value), int)
         self.assertGreater(value, 0)
 
+
+class LiveOrganizerSmoke(LocalApi):
     def test_catalog_and_own_assignments(self):
         self.request("GET", CATALOG, 401)
         self.request("GET", MINE, 401)

@@ -1,0 +1,13 @@
+{
+  "id": 90,
+  "doseOccurrenceId": 50,
+  "status": "TAKEN",
+  "occurredAt": "2026-10-30T08:05:00Z",
+  "recordedAt": "2026-10-30T08:06:00Z",
+  "scheduledDate": "2026-10-30",
+  "scheduledTime": "08:00:00",
+  "medicationId": 9,
+  "medicationName": "Przykład A",
+  "compartmentId": 8,
+  "userOrganizerId": 7
+}

@@ -11,19 +11,28 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.backhandler.BackHandler
 import com.elcomp.medicationorganizer.core.demo.DemoRepository
 import com.elcomp.medicationorganizer.core.demo.DoseOccurrence
-import com.elcomp.medicationorganizer.core.demo.DoseStatus
-import com.elcomp.medicationorganizer.core.demo.IntakeStatus
-import com.elcomp.medicationorganizer.core.network.ApiError
-import com.elcomp.medicationorganizer.core.network.ApiException
 import com.elcomp.medicationorganizer.core.time.currentZoneId
 import kotlin.time.Clock
 import kotlin.time.Instant
+import com.elcomp.medicationorganizer.features.intake.data.LiveIntakeRepository
+import androidx.compose.runtime.remember
+import com.elcomp.medicationorganizer.features.intake.data.DemoIntakeRepository
+import com.elcomp.medicationorganizer.features.intake.data.IntakeRepository
 
-/** Displays the reporting form for an occurrence supplied by the signed-in MOCK plan. */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun DoseIntakeContent(
     demo: DemoRepository,
+    occurrence: DoseOccurrence,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    onChanged: () -> Unit = {},
+    onRecorded: () -> Unit = {},
+) = DoseIntakeContent(remember(demo) { DemoIntakeRepository(demo) }, occurrence, onClose, modifier, onChanged, onRecorded)
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+internal fun DoseIntakeContent(
+    repository: IntakeRepository,
     occurrence: DoseOccurrence,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
@@ -42,31 +51,14 @@ fun DoseIntakeContent(
                 zoneId = zoneId,
                 onChanged = { notifyChanged() },
                 onRecorded = { notifyRecorded() },
-                record = demo::recordIntake,
-                reload = demo::reloadIntakeOccurrence,
+                reconcileLostWrite = repository is LiveIntakeRepository,
+                record = repository::recordIntake,
+                reload = repository::reloadIntakeOccurrence,
             )
-        val state = rememberSaveable(demo, saver = DoseIntakeState.saver(::create)) {
+        val state = rememberSaveable(repository, saver = DoseIntakeState.saver(::create)) {
             create(Clock.System.now(), currentZoneId())
         }
         BackHandler { if (state.canClose) onClose() }
         DoseIntakeForm(state, onClose, modifier)
     }
-}
-
-internal suspend fun DemoRepository.reloadIntakeOccurrence(dose: DoseOccurrence): DoseOccurrence? {
-    try {
-        return dailyPlan(dose.scheduledDate, dose.userOrganizerId).firstOrNull { it.id == dose.id }
-    } catch (error: ApiException) {
-        if (error.error != ApiError.CONFLICT && error.error != ApiError.NOT_FOUND) throw error
-    }
-
-    // An inactive or removed organizer has no accessible plan, but its intake history is retained.
-    val records = intakeHistory(dose.scheduledDate, dose.scheduledDate).filter { it.doseOccurrenceId == dose.id }
-    if (records.isEmpty()) return null
-    val record = records.singleOrNull() ?: throw ApiException(ApiError.INVALID_RESPONSE)
-    val status = when (record.status) {
-        IntakeStatus.TAKEN -> DoseStatus.TAKEN
-        IntakeStatus.SKIPPED -> DoseStatus.SKIPPED
-    }
-    return dose.copy(status = status)
 }

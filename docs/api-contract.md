@@ -9,7 +9,7 @@ Oba tryby używają tych samych DTO rejestracji i logowania. Tryb, scenariusz de
 | Tryb docelowy | Skąd pochodzą dane |
 | --- | --- |
 | `MOCK` | Lokalny transport obsługuje rejestrację i logowanie z fikcyjnymi danymi, profil i preferencje bieżącego konta, kasetki oraz robocze operacje planu, leków, przygotowania i historii. |
-| `LIVE` | Aplikacja rejestruje i loguje użytkownika, odczytuje i zapisuje jego preferencje dostępności oraz pobiera przypisane kasetki i układ wybranego modelu ze skonfigurowanego backendu. |
+| `LIVE` | Aplikacja rejestruje i loguje użytkownika, odczytuje i zapisuje jego preferencje dostępności oraz pobiera przypisane kasetki i układ wybranego modelu. Plan dawek, zapis zgłoszeń i historia korzystają z tego samego backendu. |
 
 ## Potwierdzony kontrakt rejestracji i logowania
 
@@ -108,6 +108,22 @@ Jeżeli drugie urządzenie zdążyło utworzyć preferencje po pierwszym odczyci
 
 Przed zapisem klient odczytuje stan serwera, wysyła zmiany pól edytowanych przez użytkownika i odczytuje wynik. Poszczególne ustawienia są zapisywane osobno. Po błędzie aplikacja odświeża stan konta i potwierdza zapis, gdy wszystkie edytowane pola mają żądane wartości. Przy częściowym zapisie pokazuje wartości z serwera i komunikat o błędzie. Ponowny zapis pomija wartości już ustawione na serwerze. [Przykładowe żądanie zmiany skali](../composeApp/src/androidHostTest/resources/fixtures/preferences/update-text-scale.json)
 
+## Plan, zgłoszenia i historia w LIVE
+
+Sprawdzono na [wersji backendu 08c4886](https://github.com/Matt1479/medication-organizer/commit/08c4886ce9c3870d1d4026f3e4553a118133789a) z MySQL. Każda trasa wymaga tokenu bieżącego użytkownika. W planie `userOrganizerId` to ID przypisania z `GET /api/user-organizers/me`. Dwa egzemplarze tego samego modelu mają osobne plany.
+
+| Żądanie | Odpowiedź |
+| --- | --- |
+| `GET /api/plan/daily?date=2026-10-30&userOrganizerId=7` | Obiekt z `date` i `groups`. Grupa zawiera `time`, `timeOfDay` i tablicę `doses`. Pusty dzień ma `groups: []`. |
+| `GET /api/plan/weekly?weekStart=2026-10-26&userOrganizerId=7` | `weekStart`, `weekEnd` i siedem kolejnych obiektów w `days`, od poniedziałku do niedzieli. |
+| `GET /api/dose-occurrences/50` | [Wystąpienie dawki](../composeApp/src/androidHostTest/resources/fixtures/live-dose/occurrence.json) w tym samym formacie co w grupie. |
+| `POST /api/dose-occurrences/50/intake` | [Zgłoszenie](../composeApp/src/androidHostTest/resources/fixtures/live-dose/report-request.json) zawiera `TAKEN` albo `SKIPPED`, opcjonalny `occurredAt` i notatkę. Serwer zwraca `201` oraz [zapisany wpis](../composeApp/src/androidHostTest/resources/fixtures/live-dose/report.json). |
+| `GET /api/intake?from=2026-10-30&to=2026-10-30` | Tablica zgłoszeń dla wszystkich kasetek według planowanej daty, z obiema granicami włącznie. Historia wyświetla najnowsze zgłoszenia na początku. |
+
+Plan traktuje `scheduledDate` i `scheduledTime` jako termin lokalny. `compartmentId` wskazuje przegródkę, a `id` dawki identyfikuje konkretny wpis nawet przy dwóch lekach o tej samej godzinie. `doseAmount` i `doseUnit` mogą jednocześnie mieć wartość `null`. Historia zawiera nazwę leku i termin, ale nie zawiera ilości. Klient pobiera historię jednym żądaniem i pomija ilość.
+
+Backend może zapisać wiele zgłoszeń dla jednego wystąpienia. Przed zapisem aplikacja sprawdza aktualny status, wysyła zgłoszenie tylko dla `PENDING` i w razie utraty odpowiedzi ponownie odczytuje status. Dwa urządzenia mogą nadal równocześnie odczytać `PENDING`. Gwarancja pojedynczego zapisu wymaga rozstrzygnięcia po stronie serwera.
+
 ## Robocze trasy do mocków
 
 Projekt demo zakłada publiczny odczyt katalogu i uwierzytelnianie pozostałych zasobów. Tabela obejmuje trasy robocze, w tym profil z edycją nazwy. Rzeczywisty backend wymaga bieżącego hasła do zmiany nazwy przez `PATCH /api/users/display-name`. [Kontroler użytkowników](https://github.com/Matt1479/medication-organizer/blob/0ae3165580b2dd3a3ccd25b50b27422090689a36/src/main/java/com/matt1479/medicationorganizer/users/UserController.java)
@@ -162,7 +178,7 @@ W LIVE klient pobiera aktywne przypisania z odpowiedzi `GET /api/user-organizers
 
 Odpowiedź modelu zawiera listę `compartments`. `id` identyfikuje przegródkę, `positionIndex` porządkuje ją od zera. Opcjonalny `dayOfWeek` jest nazwą dnia Java (np. `MONDAY`), a `timeOfDay` przyjmuje `MORNING`, `NOON`, `EVENING` lub `NIGHT`. `timeFrom` i `timeTo` to niezależnie opcjonalne godziny lokalne. Aplikacja buduje etykietę z numeru i dostępnych danych modelu. [CompartmentResponse](https://github.com/Matt1479/medication-organizer/blob/0ae3165580b2dd3a3ccd25b50b27422090689a36/src/main/java/com/matt1479/medicationorganizer/organizers/dto/CompartmentResponse.java) · [Przykład dwóch przypisań](../composeApp/src/androidHostTest/resources/fixtures/organizers/backend-my-assignments.json) · [Przykład układu](../composeApp/src/androidHostTest/resources/fixtures/organizers/backend-layout-two-days.json)
 
-W MOCK ekran pobiera układ w tym samym formacie i dołącza dawki z planu wybranego przypisania po `compartmentDefinitionId`. Przygotowanie dotyczy przegródki oraz okresu sesji. W LIVE dostępne są geometria i szczegóły fizyczne. Plan i przygotowanie czekają na kontrolery backendu. Brak tych danych jest jawny na ekranie.
+W MOCK ekran pobiera układ w tym samym formacie i dołącza dawki z planu wybranego przypisania po `compartmentDefinitionId`. Przygotowanie dotyczy przegródki oraz okresu sesji. W LIVE widok przegródek dołącza plan tygodnia po `compartmentId`. Gdy odczyt zawiedzie, użytkownik może go ponowić. Stan przygotowania pozostaje niedostępny.
 
 ### Przypisywanie kasetki w LIVE (FE-21)
 
@@ -308,7 +324,7 @@ Odpowiedź `200 OK`
 
 ### Historia dawek w MOCK
 
-Zakres `from`–`to` dotyczy **planowanej daty dawki** i obejmuje oba końce. Zwykłe `GET /api/intake` zwraca listę zgłoszeń. Zakładka Historia używa roboczego parametru `include=occurrences`, aby otrzymać również dawki bez zgłoszenia oraz odczytać zachowane dane po usunięciu przypisania kasetki. Dotychczasowy plan dzienny wymaga aktywnego przypisania. Parametr opisuje lokalny transport demonstracyjny; sposób integracji LIVE wymaga uzgodnienia z backendem.
+Zakres `from`–`to` dotyczy **planowanej daty dawki** i obejmuje oba końce. Zwykłe `GET /api/intake` zwraca listę zgłoszeń. Zakładka Historia używa roboczego parametru `include=occurrences`, aby otrzymać również dawki bez zgłoszenia oraz odczytać zachowane dane po usunięciu przypisania kasetki. Dotychczasowy plan dzienny wymaga aktywnego przypisania. W LIVE aplikacja korzysta z listy zgłoszeń bez tego parametru.
 
 Jeden odczyt obejmuje maksymalnie 31 dni. Rekord zawiera `occurrence` z nazwą leku, planowanym terminem i zapisaną ilością oraz jednostką dawki. Opcjonalny `record` to deklaracja przypisana przez `doseOccurrenceId`. `occurredAt` oznacza zadeklarowany czas zdarzenia, a `recordedAt` czas zapisu. Brak deklaracji pozostawia pole `record` puste, również przy statusie planu `MISSED`. [Przykład odpowiedzi](../composeApp/src/androidHostTest/resources/fixtures/history/occurrences-response.json)
 
@@ -336,7 +352,7 @@ Odpowiedź `201 Created`
 }
 ```
 
-W FE-14 użytkownik wybiera jedno wystąpienie dawki. Formularz wysyła `TAKEN` albo `SKIPPED`, lokalną datę i godzinę przelicza na `Instant`, a pustą notatkę pomija w JSON. W MOCK druga próba zapisu dla dawki o statusie innym niż `PENDING` zwraca `409`. Formularz odczytuje wtedy plan tej samej kasetki i daty oraz sprawdza status konkretnego ID. Gdy ten plan zwraca `404` lub `409` po usunięciu albo dezaktywacji kasetki, formularz szuka zgłoszenia dla tego samego ID w historii dnia. Nieudany odczyt można ponowić bez ponownej wysyłki deklaracji. Kontrakt LIVE dla duplikatów, korekt i obsługi czasu czeka na potwierdzenie. [Żądanie MOCK](../composeApp/src/androidHostTest/resources/fixtures/intake/record-intake-request.json) · [Odpowiedź MOCK](../composeApp/src/androidHostTest/resources/fixtures/intake/record-intake-response.json)
+W FE-14 użytkownik wybiera jedno wystąpienie dawki. Formularz wysyła `TAKEN` albo `SKIPPED`, lokalną datę i godzinę przelicza na `Instant`, a pustą notatkę pomija w JSON. W MOCK druga próba zapisu dla dawki o statusie innym niż `PENDING` zwraca `409`. Formularz odczytuje wtedy plan tej samej kasetki i daty oraz sprawdza status konkretnego ID. Gdy ten plan zwraca `404` lub `409` po usunięciu albo dezaktywacji kasetki, formularz szuka zgłoszenia dla tego samego ID w historii dnia. Nieudany odczyt można ponowić bez ponownej wysyłki deklaracji. W LIVE ponowne zgłoszenie może utworzyć kolejny wpis. [Żądanie MOCK](../composeApp/src/androidHostTest/resources/fixtures/intake/record-intake-request.json) · [Odpowiedź MOCK](../composeApp/src/androidHostTest/resources/fixtures/intake/record-intake-response.json)
 
 ### Rozpoczęcie i wznowienie przygotowania w MOCK
 
@@ -381,7 +397,7 @@ Roboczy plan dnia zwraca tablicę. Dzień bez dawek zwraca `[]`. DTO odczytują 
 ## Do uzgodnienia z backendem
 
 - Kształt odpowiedzi katalogu z sekcji o katalogu: lista bez przegródek, pusta tablica dla nieznanego kodu, obecność modeli nieaktywnych na liście i porównanie kodu bez rozróżniania wielkości liter.
-- Pełne odpowiedzi profilu, przypisania kasetki, planu dnia i tygodnia, historii oraz sesji przygotowania. Dla przypisań trzeba też potwierdzić pełny zestaw pól `PATCH`, zasady ustawiania domyślnej kasetki i usunięcie z zachowaniem historii. Potrzebujemy także formatu pustych list, wyniku wyszukiwania QR i odpowiedzi przy braku bieżącej sesji.
+- Pełne odpowiedzi profilu, przypisania kasetki oraz sesji przygotowania. Dla przypisań trzeba też potwierdzić pełny zestaw pól `PATCH`, zasady ustawiania domyślnej kasetki i usunięcie z zachowaniem historii. Potrzebujemy także formatu pustych list, wyniku wyszukiwania QR i odpowiedzi przy braku bieżącej sesji.
 - Wymagane i opcjonalne pola mutacji, w tym `form` przy dodawaniu leku, pozostają do potwierdzenia z backendem. Trzeba też potwierdzić dopuszczalne wartości `timeOfDay` oraz numerację dni tygodnia.
 - Reguły przypisania dawek do kasetki i przegródki oraz kształt odpowiedzi dla dawki bez przypisanej przegródki. Plan powinien przekazywać dane potrzebne kreatorowi i widokowi kasetki.
 - Reguła nadawania `MISSED`, zachowanie lokalnego czasu w razie zmiany strefy lub przejścia na czas letni i zimowy oraz obsługa ponownego zgłoszenia lub korekty intake.

@@ -42,7 +42,7 @@ class DoseHistoryWorkflowTest {
         assertEquals(dose.copy(status = DoseStatus.TAKEN), rows[1].occurrence)
         assertTrue(rows.all {
             val snapshot = it.occurrence
-            snapshot.medicationName == "Stara nazwa" && snapshot.doseAmountSnapshot.content == "0.25" &&
+            snapshot.medicationName == "Stara nazwa" && snapshot.doseAmountSnapshot?.content == "0.25" &&
                 snapshot.doseUnitSnapshot == "ml" && snapshot.scheduledTime == "08:00" && snapshot.userOrganizerId == 1L
         })
         assertEquals(DoseStatus.PENDING, rows.first().occurrence.status)

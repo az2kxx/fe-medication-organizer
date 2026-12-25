@@ -12,7 +12,6 @@
     <string name="preferences_saved">Preferences saved.</string>
     <string name="preferences_save_failed">Could not save all changes. Check your settings and try again.</string>
     <string name="settings_load_failed">Could not load account settings.</string>
-    <string name="simplified_live_plan_unavailable">The dose plan is not yet available in LIVE mode.</string>
     <string name="simplified_next_dose">First pending dose today</string>
     <string name="simplified_no_dose">No pending doses</string>
 </resources>
