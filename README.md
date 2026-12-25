@@ -139,6 +139,18 @@ W LIVE wybierz **Kasetka → Dodaj kasetkę**, wybierz model, wpisz opcjonalną 
 2. Wróć do zarządzania, wybierz znowu pierwszą kasetkę, a zapasową nazwij inaczej i ustaw jako domyślną. Sprawdź, że tylko zapasowa ma oznaczenie domyślnej, a bieżący wybór wskazuje pierwszą kasetkę.
 3. Wybierz **Wybierz model kasetki**, otwórz model i wybierz **Wybierz ten model**. Wpisz fikcyjną nazwę i kliknij **Przypisz kasetkę**. Wróć do zarządzania, zdezaktywuj nowe przypisanie, aktywuj je ponownie, a następnie usuń je przez **Usuń przypisanie**. [Kontrakt przypisań](docs/api-contract.md#robocze-przypisania-kasetek-w-mock)
 
+## Test kasetek LIVE w kliencie Kotlin (FE-21)
+
+Uruchom [backend Mateusza](https://github.com/Matt1479/medication-organizer/blob/0ae3165580b2dd3a3ccd25b50b27422090689a36/README.md#getting-started) z osobną testową bazą MySQL pod adresem `http://127.0.0.1:8080`. Z katalogu głównego frontendu wykonaj poniższe polecenie w [środowisku Android](#android).
+
+```sh
+./gradlew :composeApp:testAndroidHostTest -Pfe21LiveOrganizers=true --tests '*LiveOrganizerSmokeTest'
+```
+
+Test sam tworzy model 1×2, dwa fikcyjne konta i trzy przypisania. Rekordy pozostają w bazie. Przez `AppServices` sprawdza katalog, dwie kasetki tego samego modelu, przełączanie i czyszczenie domyślnej, układ przegródek oraz izolację kont po ponownym logowaniu.
+
+Nie wymaga wcześniejszego uruchomienia skryptu Python. Bez flagi Gradle pomija ten test. Z flagą wykonuje go za każdym razem. Nie zapisuj flagi w `gradle.properties`.
+
 ## Test kontraktu LIVE dla kasetek (FE-21)
 
 Uruchom lokalny backend Mateusza z osobną testową bazą MySQL pod adresem `http://127.0.0.1:8080`, następnie wykonaj poniższe polecenie z katalogu głównego frontendu. Wystarczy Python 3. Każde uruchomienie tworzy w bazie nowe fikcyjne konto, model z dwiema przegródkami i dwa przypisania tego modelu. Te rekordy pozostają w bazie po teście. [Uruchomienie Spring i MySQL](https://github.com/Matt1479/medication-organizer/blob/0ae3165580b2dd3a3ccd25b50b27422090689a36/README.md#getting-started)
