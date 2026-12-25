@@ -106,3 +106,29 @@ final class AcceptanceTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(control.frame.width, 44, label)
     }
 }
+
+@MainActor
+final class MedicationKeyboardTests: XCTestCase {
+    func testDecimalKeyboardLeavesUnitReachable() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment = ["ELCOMP_API_MODE": "MOCK", "ELCOMP_MOCK_SCENARIO": "EMPTY"]
+        app.launchArguments = ["-AppleLanguages", "(pl)", "-AppleLocale", "pl_PL"]
+        app.launch()
+        XCTAssertTrue(app.buttons["welcome-start"].waitForExistence(timeout: 10))
+        app.buttons["welcome-start"].tap()
+        app.buttons["tab-medications"].tap()
+        app.buttons["medications-add"].tap()
+        let amount = app.textViews["medication-dose-amount"]
+        amount.tap()
+        app.typeText("0,5")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
+        let unit = app.textViews["medication-dose-unit"]
+        XCTAssertTrue(unit.isHittable)
+        XCTAssertLessThanOrEqual(unit.frame.maxY, app.buttons["tab-medications"].frame.minY)
+        unit.tap()
+        app.typeText("ml")
+        XCTAssertEqual(unit.value as? String, "ml")
+        XCTAssertEqual(amount.value as? String, "0,5")
+    }
+}
