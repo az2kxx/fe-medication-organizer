@@ -1,0 +1,108 @@
+import XCTest
+
+@MainActor
+final class AcceptanceTests: XCTestCase {
+    private let app = XCUIApplication()
+
+    func testPolishLargeTextAndHighContrast() throws {
+        try checkDemo(polish: true)
+    }
+
+    func testEnglishDefaultText() throws {
+        try checkDemo(polish: false)
+    }
+
+    private func checkDemo(polish: Bool) throws {
+        continueAfterFailure = false
+        app.launchEnvironment = ["ELCOMP_API_MODE": "MOCK", "ELCOMP_MOCK_SCENARIO": "NORMAL"]
+        // NSArgumentDomain overrides the demo record only for this launch.
+        let large = #""{\"simplifiedMode\":true,\"textScale\":200,\"highContrast\":true}""#
+        let normal = #""{\"simplifiedMode\":false,\"textScale\":100,\"highContrast\":false}""#
+        app.launchArguments = [
+            "-AppleLanguages", polish ? "(pl)" : "(en)",
+            "-AppleLocale", polish ? "pl_PL" : "en_US",
+            "-com.elcomp.medicationorganizer.demo.accessibility.v1", polish ? large : normal,
+        ]
+        app.launch()
+        let start = button("welcome-start", polish ? "Wypróbuj demo" : "Try the demo")
+        try audit()
+        start.tap()
+
+        let history = button("tab-history", polish ? "Historia" : "History")
+        XCTAssertTrue(app.buttons["tab-today"].isSelected)
+        XCTAssertTrue(app.otherElements["screen-today"].waitForExistence(timeout: 5))
+        if polish {
+            XCTAssertGreaterThan(history.frame.minY, app.buttons["tab-today"].frame.minY)
+        }
+        try audit()
+        history.tap()
+        let change = button("history-edit-range", polish ? "Zmień zakres dat" : "Change date range")
+        XCTAssertTrue(history.isSelected)
+        try audit()
+        change.tap()
+        let recent = button("history-recent", polish ? "Ostatnie 7 dni według daty urządzenia" : "Last 7 days by device date")
+        XCTAssertEqual(app.textViews["history-from"].label, polish ? "Od (RRRR-MM-DD)" : "From (YYYY-MM-DD)")
+        XCTAssertEqual(app.textViews["history-to"].label, polish ? "Do (RRRR-MM-DD)" : "To (YYYY-MM-DD)")
+        try audit()
+        recent.tap()
+        XCTAssertTrue(change.waitForExistence(timeout: 5))
+        app.buttons["tab-today"].tap()
+        let plan = button("today-open-plan", polish ? "Otwórz plan dawek" : "Open dose plan")
+        plan.tap()
+        XCTAssertTrue(app.otherElements["screen-plan"].waitForExistence(timeout: 5))
+        try audit()
+        let previous = button("plan-previous", polish ? "Poprzedni dzień" : "Previous day")
+        let range = app.descendants(matching: .any)["plan-range"]
+        let original = range.label
+        XCTAssertFalse(original.isEmpty)
+        previous.tap()
+        // The plan uses local calendar dates without a time component.
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "yyyy-MM-dd"
+        let day = try XCTUnwrap(formatter.date(from: original))
+        XCTAssertEqual(range.label, formatter.string(from: day.addingTimeInterval(-86400)))
+        button("plan-today", polish ? "Dzisiaj" : "Today").tap()
+        XCTAssertEqual(range.label, original)
+
+        app.buttons["tab-today"].tap()
+        button("today-open-settings", polish ? "Ustawienia" : "Settings").tap()
+        XCTAssertTrue(app.otherElements["screen-settings"].waitForExistence(timeout: 5))
+        // Check the switches before scrolling to the end of settings.
+        let simplified = app.switches["preferences-simplified"]
+        reveal(simplified, label: polish ? "Tryb uproszczony" : "Simplified mode")
+        XCTAssertEqual(simplified.isSelected, polish)
+        let contrast = app.switches["preferences-high-contrast"]
+        reveal(contrast, label: polish ? "Wysoki kontrast" : "High contrast")
+        XCTAssertEqual(contrast.isSelected, polish)
+        let scale = polish ? 200 : 100
+        XCTAssertTrue(button("preferences-text-\(scale)", "\(scale)%").isSelected)
+        let signOut = button("settings-sign-out", polish ? "Wyloguj się" : "Sign out")
+        try audit()
+        signOut.tap()
+        XCTAssertTrue(app.otherElements["auth-login"].waitForExistence(timeout: 5))
+    }
+
+    private func audit() throws {
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .trait, .hitRegion, .textClipped, .contrast])
+    }
+
+    private func button(_ id: String, _ label: String) -> XCUIElement {
+        let control = app.buttons[id]
+        reveal(control, label: label)
+        return control
+    }
+
+    private func reveal(_ control: XCUIElement, label: String) {
+        for _ in 0..<6 {
+            if control.waitForExistence(timeout: 2), control.isHittable,
+               control.frame.height >= 44, !control.label.isEmpty { break }
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(control.isHittable, label)
+        XCTAssertEqual(control.label, label)
+        XCTAssertGreaterThanOrEqual(control.frame.height, 44, label)
+        XCTAssertGreaterThanOrEqual(control.frame.width, 44, label)
+    }
+}
