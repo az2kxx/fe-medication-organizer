@@ -6,6 +6,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasTestTag
@@ -30,6 +31,31 @@ import org.robolectric.annotation.GraphicsMode
 class MedicationScheduleFlowTest {
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun longMedicationNameAllowsScheduleEditingAndSavingAtDoubleTextSize() {
+        val medication = "Preparat demonstracyjny o przedłużonym uwalnianiu w tabletkach powlekanych 100 mg"
+        createMedication(medication)
+        composeRule.onNodeWithTag("tab-today").performClick()
+        click("today-open-settings")
+        waitFor("preferences-text-200")
+        click("preferences-text-200")
+        click("preferences-save")
+        waitFor("preferences-saved")
+
+        composeRule.onNodeWithTag("tab-medications").performClick()
+        openMedication(medication)
+        openSchedule()
+        composeRule.onNodeWithTag("schedule-valid-from").performScrollTo().assertIsDisplayed()
+        day(1)
+        replace("schedule-time-0", "08:30")
+        composeRule.onNodeWithTag("schedule-save").performScrollTo().assertIsDisplayed()
+        saveSchedule()
+
+        openSchedule()
+        assertValue("schedule-time-0", "08:30")
+        composeRule.onNodeWithTag("schedule-day-1").performScrollTo().assertIsSelected()
+    }
 
     @Test
     fun aNewFractionalMedicationHasAnEditableScheduleAndAnUpdatedPlanPreview() {
@@ -70,6 +96,45 @@ class MedicationScheduleFlowTest {
     }
 
     @Test
+    fun disjointDatesWarnBeforeSavingAndTouchingDatesClearTheWarning() {
+        val medication = "Lek z końcową datą"
+        createMedication(medication)
+        openMedication(medication)
+        click("medication-edit")
+        waitFor("medication-form")
+        replace("medication-end-date", "2026-11-15")
+        click("medication-save")
+        waitFor("medication-details-name")
+        openSchedule()
+        val warning = composeRule.onNodeWithTag("schedule-outside-medication-dates")
+        warning.assertDoesNotExist()
+
+        replace("schedule-valid-until", "")
+        replace("schedule-valid-from", "2026-11-16")
+        warning.performScrollTo().assert(hasText("żadna dawka", substring = true))
+        replace("schedule-valid-from", "2026-11-15")
+        warning.assertDoesNotExist()
+
+        replace("schedule-valid-from", "2026-10-01")
+        replace("schedule-valid-until", "2026-11-02")
+        warning.assertDoesNotExist()
+        replace("schedule-valid-until", "2026-11-01")
+        warning.assertExists()
+        replace("schedule-valid-until", "2026-10-00")
+        warning.assertDoesNotExist()
+        replace("schedule-valid-until", "2026-09-30")
+        warning.assertDoesNotExist()
+
+        replace("schedule-valid-until", "2026-11-01")
+        day(1)
+        replace("schedule-time-0", "08:00")
+        saveSchedule()
+        openSchedule()
+        assertValue("schedule-valid-until", "2026-11-01")
+        warning.assertExists()
+    }
+
+    @Test
     fun medicationEditingAndStatusChangesAreVisibleAfterReturningToTheList() {
         val original = "Lek do edycji i statusów"
         val edited = "Zmieniona nazwa leku"
@@ -105,6 +170,44 @@ class MedicationScheduleFlowTest {
         waitFor("medication-form")
         assertValue("medication-name", edited)
         assertValue("medication-dose-amount", "0.125")
+    }
+
+    @Test
+    fun twoUnnamedAssignmentsHaveDistinctLabelsAndKeepTheSavedChoice() {
+        waitFor("welcome-start")
+        click("welcome-start")
+        waitFor("screen-today")
+        composeRule.onNodeWithTag("tab-organizer").performClick()
+        for (assignmentId in listOf(102, 103)) {
+            waitFor("organizer-open-catalog")
+            click("organizer-open-catalog")
+            waitFor("organizer-model-3")
+            click("organizer-model-3")
+            waitFor("organizer-select")
+            click("organizer-select")
+            waitFor("organizer-assign")
+            click("organizer-assign")
+            waitFor("selected-assignment-$assignmentId")
+        }
+
+        composeRule.onNodeWithTag("tab-medications").performClick()
+        openMedication("Lek demonstracyjny")
+        openSchedule()
+        composeRule.onNodeWithTag("schedule-organizer").performClick()
+
+        val model = "Kasetka dzienna 4 pory"
+        val chosenLabel = "$model (nr 102)"
+        waitFor("schedule-assignment-102")
+        composeRule.onNodeWithTag("schedule-assignment-1").assert(hasText("Moja kasetka"))
+        composeRule.onNodeWithTag("schedule-assignment-103").assert(hasText("$model (nr 103)"))
+        composeRule.onNodeWithTag("schedule-assignment-102").assert(hasText(chosenLabel)).performClick()
+        val chosenSummary = hasText("Kasetka: $chosenLabel")
+        composeRule.onNodeWithTag("schedule-organizer").assert(chosenSummary)
+        saveSchedule()
+        waitFor(hasTestTag("schedule-preview") and hasAnyDescendant(chosenSummary))
+
+        openSchedule()
+        composeRule.onNodeWithTag("schedule-organizer").assert(chosenSummary)
     }
 
     @Test

@@ -184,6 +184,10 @@ class LocalRemindersTest {
                     ReplaceSchedule(today, (1..7).toSet(), listOf(ScheduleTime("12:00", TimeOfDay.NOON))),
                 )
             }
+            // The Today card reloads after that write; wait for it so the layout no longer moves under a click.
+            composeRule.waitForIdle()
+            waitFor("simplified-dose")
+            composeRule.waitForIdle()
             test(services)
         } finally {
             composeRule.activityRule.scenario.onActivity { it.setContent {} }
