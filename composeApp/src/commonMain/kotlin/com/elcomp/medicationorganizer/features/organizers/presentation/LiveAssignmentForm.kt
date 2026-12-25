@@ -1,16 +1,21 @@
 package com.elcomp.medicationorganizer.features.organizers.presentation
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import com.elcomp.medicationorganizer.app.MutationRunner
@@ -21,6 +26,8 @@ import com.elcomp.medicationorganizer.core.ui.AppSubmitButton
 import com.elcomp.medicationorganizer.core.ui.AppTextField
 import com.elcomp.medicationorganizer.core.ui.LoadContent
 import com.elcomp.medicationorganizer.features.organizers.data.OrganizerLayoutRepository
+import com.elcomp.medicationorganizer.features.organizers.data.dto.OrganizerModelSummary
+import com.elcomp.medicationorganizer.features.organizers.data.dto.toSummary
 import com.elcomp.medicationorganizer.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -64,6 +71,7 @@ internal fun LiveAssignmentNotice(message: StringResource) {
     )
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun LiveAssignmentForm(
     repository: OrganizerLayoutRepository,
@@ -72,50 +80,81 @@ internal fun LiveAssignmentForm(
     onSubmit: suspend (Long, String?) -> Unit,
 ) {
     var modelId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var summary by remember { mutableStateOf<OrganizerModelSummary?>(null) }
+    var scanning by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf<String?>(null) }
     var name by rememberSaveable { mutableStateOf("") }
-    // The MySQL column has room for 255 Unicode characters; a supplementary character uses two Chars.
-    val nameTooLong = name.trim().count { !it.isLowSurrogate() } > 255
-    LoadContent(repository, load = { repository.catalog().filter { it.active } }) { models ->
-        val selected = models.firstOrNull { it.id == modelId }
-        if (models.isEmpty()) {
-            Text(stringResource(Res.string.organizer_catalog_empty_message))
-        } else if (selected == null) {
-            Text(stringResource(Res.string.organizer_choose_model))
-            models.forEach { model ->
-                AppActionButton(
-                    text = "${model.name} (${model.productCode})",
-                    onClick = { modelId = model.id },
-                    enabled = !busy,
-                    modifier = Modifier.fillMaxWidth().testTag("live-model-${model.id}"),
+
+    fun select(model: OrganizerModelSummary) {
+        summary = model
+        modelId = model.id
+        scanning = false
+    }
+
+    fun backToList() {
+        summary = null
+        modelId = null
+        scanning = false
+    }
+
+    val id = modelId
+    BackHandler(enabled = scanning || id != null, onBack = ::backToList)
+    when {
+        id != null -> {
+            // Restore by ID after recreation without saving the QR payload.
+            LoadContent(repository, id, load = { summary ?: repository.model(id).toSummary() }) { model ->
+                Text(
+                    model.name,
+                    modifier = Modifier.revealOnEnter().semantics { heading() }.testTag("live-selected-model"),
+                    style = MaterialTheme.typography.titleLarge,
                 )
+                Text(stringResource(Res.string.organizer_product_code, model.productCode))
+                LayoutSummary(model.daysCovered, model.compartmentsPerDay)
+                if (model.active) {
+                    val tooLong = name.trim().count { !it.isLowSurrogate() } > 255
+                    AppTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        label = stringResource(Res.string.assignment_name_optional),
+                        errorMessage = if (tooLong) stringResource(Res.string.live_name_too_long) else null,
+                        enabled = !busy,
+                        modifier = Modifier.testTag("live-assignment-name"),
+                    )
+                    AppSubmitButton(
+                        text = stringResource(Res.string.live_assign_model),
+                        enabled = !tooLong,
+                        isSaving = busy,
+                        onSubmit = { onSubmit(model.id, name) },
+                        modifier = Modifier.fillMaxWidth().testTag("live-assignment-create"),
+                    )
+                } else {
+                    Text(stringResource(Res.string.organizer_inactive), Modifier.testTag("live-model-inactive"))
+                }
             }
-        } else {
-            Text("${selected.name} (${selected.productCode})")
-            AppTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = stringResource(Res.string.assignment_name_optional),
-                errorMessage = if (nameTooLong) stringResource(Res.string.live_name_too_long) else null,
-                enabled = !busy,
-                modifier = Modifier.testTag("live-assignment-name"),
-            )
-            AppSubmitButton(
-                text = stringResource(Res.string.live_assign_model),
-                enabled = !nameTooLong,
-                isSaving = busy,
-                onSubmit = { onSubmit(selected.id, name) },
-                modifier = Modifier.fillMaxWidth().testTag("live-assignment-create"),
-            )
+            SecondaryButton(Res.string.organizer_change_model, "live-change-model", !busy, ::backToList)
+        }
+        scanning -> ScanStep(
+            lookup = { repository.findByQrCode(it)?.toSummary() },
+            onFound = ::select,
+            onManual = ::backToList,
+        )
+        else -> {
             AppActionButton(
-                text = stringResource(Res.string.organizer_change_model),
-                onClick = { modelId = null },
+                text = stringResource(Res.string.organizer_scan_start),
+                onClick = { scanning = true },
                 enabled = !busy,
-                modifier = Modifier.fillMaxWidth().testTag("live-change-model"),
+                modifier = Modifier.fillMaxWidth().testTag("live-scan-qr"),
+            )
+            CatalogStep(
+                load = { code ->
+                    if (code == null) repository.catalog().filter { it.active }.map { it.toSummary() }
+                    else listOfNotNull(repository.findByProductCode(code)?.toSummary())
+                },
+                query = query,
+                onSearch = { query = it },
+                onOpen = ::select,
             )
         }
     }
-    AppActionButton(
-        text = stringResource(Res.string.assignment_cancel), onClick = onCancel,
-        modifier = Modifier.fillMaxWidth().testTag("live-assignment-cancel"),
-    )
+    SecondaryButton(Res.string.assignment_cancel, "live-assignment-cancel", onClick = onCancel)
 }

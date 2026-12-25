@@ -49,6 +49,7 @@ import com.elcomp.medicationorganizer.features.organizers.data.dto.OrganizerMode
 import com.elcomp.medicationorganizer.features.organizers.domain.QrScanDecision
 import com.elcomp.medicationorganizer.features.organizers.domain.QrScanSession
 import com.elcomp.medicationorganizer.features.organizers.domain.layoutRows
+import com.elcomp.medicationorganizer.features.organizers.domain.normalizeQrValue
 import com.elcomp.medicationorganizer.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -103,14 +104,14 @@ internal fun OrganizerCatalogFlow(
             onAssign = onAssign,
         )
         manual -> CatalogStep(
-            repository = repository,
+            load = { code -> if (code == null) repository.models() else repository.findByProductCode(code) },
             query = query,
             onSearch = { query = it },
-            onOpen = { selectedId = it },
+            onOpen = { selectedId = it.id },
         )
         else -> ScanStep(
-            repository = repository,
-            onFound = { selectedId = it },
+            lookup = { repository.findByQrCode(it).singleOrNull() },
+            onFound = { selectedId = it.id },
             onManual = { manual = true },
         )
     }
@@ -126,9 +127,9 @@ private sealed interface ScanState {
 }
 
 @Composable
-private fun ScanStep(
-    repository: OrganizerCatalogRepository,
-    onFound: (Long) -> Unit,
+internal fun ScanStep(
+    lookup: suspend (String) -> OrganizerModelSummary?,
+    onFound: (OrganizerModelSummary) -> Unit,
     onManual: () -> Unit,
 ) {
     val session = remember { QrScanSession() }
@@ -143,12 +144,12 @@ private fun ScanStep(
     LaunchedEffect(lookupCode) {
         if (lookupCode == null) return@LaunchedEffect
         val model = try {
-            repository.findByQrCode(lookupCode).singleOrNull()
+            lookup(lookupCode)
         } catch (_: ApiException) {
             state = ScanState.LookupFailed(lookupCode)
             return@LaunchedEffect
         }
-        if (model == null) state = ScanState.NotRecognized else onFound(model.id)
+        if (model == null) state = ScanState.NotRecognized else onFound(model)
     }
 
     Text(
@@ -218,24 +219,24 @@ private fun ScanStep(
             modifier = Modifier.testTag("organizer-scan-unavailable"),
         )
     }
-    SecondaryButton(Res.string.organizer_choose_manually, "organizer-choose-manually", onManual)
+    SecondaryButton(Res.string.organizer_choose_manually, "organizer-choose-manually", onClick = onManual)
 }
 
 @Composable
-private fun CatalogStep(
-    repository: OrganizerCatalogRepository,
+internal fun CatalogStep(
+    load: suspend (String?) -> List<OrganizerModelSummary>,
     query: String?,
     onSearch: (String?) -> Unit,
-    onOpen: (Long) -> Unit,
+    onOpen: (OrganizerModelSummary) -> Unit,
 ) {
     var code by rememberSaveable { mutableStateOf(query.orEmpty()) }
-    var codeMissing by remember { mutableStateOf(false) }
+    var codeError by remember { mutableStateOf<StringResource?>(null) }
     var retry by remember { mutableIntStateOf(0) }
-    var state by remember { mutableStateOf<LoadState<List<OrganizerModelSummary>>>(LoadState.Loading) }
+    var state by remember(query) { mutableStateOf<LoadState<List<OrganizerModelSummary>>>(LoadState.Loading) }
     LaunchedEffect(query, retry) {
         state = LoadState.Loading
         state = try {
-            LoadState.Ready(if (query == null) repository.models() else repository.findByProductCode(query))
+            LoadState.Ready(load(query))
         } catch (_: ApiException) {
             LoadState.Failed
         }
@@ -250,28 +251,35 @@ private fun CatalogStep(
         value = code,
         onValueChange = {
             code = it
-            codeMissing = false
+            codeError = null
         },
         label = stringResource(Res.string.organizer_catalog_code_label),
-        errorMessage = if (codeMissing) stringResource(Res.string.organizer_catalog_code_required) else null,
+        errorMessage = codeError?.let { stringResource(it) },
         modifier = Modifier.testTag("organizer-code"),
     )
     AppActionButton(
         text = stringResource(Res.string.organizer_catalog_search),
         onClick = {
-            val trimmed = code.trim()
-            if (trimmed.isEmpty()) codeMissing = true else onSearch(trimmed)
+            val trimmed = normalizeQrValue(code)
+            when {
+                code.isBlank() -> codeError = Res.string.organizer_catalog_code_required
+                trimmed == null -> codeError = Res.string.organizer_code_invalid
+                query == trimmed -> retry++
+                else -> onSearch(trimmed)
+            }
         },
         modifier = Modifier.fillMaxWidth().testTag("organizer-search"),
     )
     if (query != null) {
         SecondaryButton(Res.string.organizer_catalog_show_all, "organizer-show-all") {
             code = ""
-            codeMissing = false
+            codeError = null
             onSearch(null)
         }
     }
 
+    // Hide the previous match as soon as the user edits its code.
+    if (query != null && code.trim() != query) return
     when (val current = state) {
         LoadState.Loading -> AppLoadingState()
         LoadState.Failed -> AppErrorState(
@@ -296,7 +304,7 @@ private fun CatalogStep(
                         style = MaterialTheme.typography.titleMedium,
                     )
                 }
-                current.value.forEach { model -> ModelCard(model) { onOpen(model.id) } }
+                current.value.forEach { model -> ModelCard(model) { onOpen(model) } }
             }
         }
     }
@@ -351,7 +359,7 @@ private fun ModelStep(
     SecondaryButton(
         if (confirming) Res.string.organizer_change_model else backLabel,
         "organizer-back-catalog",
-        onBack,
+        onClick = onBack,
     )
 }
 
@@ -527,7 +535,7 @@ private fun CompartmentCell(compartment: CompartmentDefinitionResponse, rowDay: 
  * Scrolls the step's heading into view when the step is first shown.
  */
 @Composable
-private fun Modifier.revealOnEnter(): Modifier {
+internal fun Modifier.revealOnEnter(): Modifier {
     val requester = remember { BringIntoViewRequester() }
     LaunchedEffect(requester) { requester.bringIntoView() }
     return bringIntoViewRequester(requester)
@@ -551,9 +559,10 @@ private fun InactiveNote() {
 }
 
 @Composable
-private fun SecondaryButton(text: StringResource, tag: String, onClick: () -> Unit) {
+internal fun SecondaryButton(text: StringResource, tag: String, enabled: Boolean = true, onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
+        enabled = enabled,
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(tag),
     ) {
         Text(stringResource(text), style = MaterialTheme.typography.titleMedium)

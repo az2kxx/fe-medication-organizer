@@ -141,7 +141,9 @@ W LIVE wybierz **Kasetka → Dodaj kasetkę**, wybierz model, wpisz opcjonalną 
 
 ### Skaner QR
 
-**Kasetka → Dodaj kasetkę** otwiera aparat. Skaner działa na urządzeniu z aparatem lub na emulatorze Androida z kamerą wirtualną. Symulator iOS nie ma aparatu, więc pokazuje komunikat o niedostępnym aparacie i przejście do ręcznego wyboru modelu. Kody do zeskanowania w `MOCK` są w [docs/qr-demo](docs/qr-demo/README.md). Odmowę uprawnienia sprawdzisz, wyłączając dostęp do aparatu w ustawieniach aplikacji. Ekran odmowy ma przycisk **Spróbuj ponownie**. Po włączeniu dostępu w ustawieniach systemu i powrocie do aplikacji skaner uruchamia się sam.
+W `LIVE` przejdź do **Kasetka → Dodaj kasetkę**. Wybierz **Zeskanuj kod QR**, wpisz kod produktu i wybierz **Szukaj** albo wybierz model z listy. Po odczycie QR sprawdź nazwę, kod produktu i układ. Dopiero **Przypisz kasetkę** zapisuje wybór na koncie. Jeśli nie możesz użyć aparatu, wybierz **Wybierz model ręcznie**. Użyj oznaczeń z katalogu uruchomionego backendu.
+
+W `MOCK` **Kasetka → Dodaj kasetkę** otwiera aparat. Skaner działa na urządzeniu z aparatem lub na emulatorze Androida z kamerą wirtualną. Symulator iOS nie ma aparatu, więc pokazuje komunikat o niedostępnym aparacie i przejście do ręcznego wyboru modelu. Kody do zeskanowania w `MOCK` są w [docs/qr-demo](docs/qr-demo/README.md). Odmowę uprawnienia sprawdzisz, wyłączając dostęp do aparatu w ustawieniach aplikacji. Ekran odmowy ma przycisk **Spróbuj ponownie**. Po włączeniu dostępu w ustawieniach systemu i powrocie do aplikacji skaner uruchamia się sam.
 
 ## Test kontraktu LIVE dla kasetek (FE-21)
 

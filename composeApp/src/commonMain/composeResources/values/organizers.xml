@@ -3,6 +3,8 @@
     <string name="organizer_choose_model">Wybierz model kasetki</string>
     <string name="organizer_add">Dodaj kasetkę</string>
     <string name="organizer_catalog_title">Dodaj kasetkę</string>
+    <string name="organizer_scan_start">Zeskanuj kod QR</string>
+    <string name="organizer_code_invalid">Kod może mieć do 255 znaków i nie może zawierać znaków sterujących.</string>
     <string name="organizer_scan_intro">Skieruj aparat na kod QR na kasetce lub jej opakowaniu.</string>
     <string name="organizer_scan_preview">Podgląd aparatu do skanowania kodu QR</string>
     <string name="organizer_scan_looking_up">Sprawdzanie kodu…</string>

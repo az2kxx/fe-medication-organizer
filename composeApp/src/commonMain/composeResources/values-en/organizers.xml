@@ -3,6 +3,8 @@
     <string name="organizer_choose_model">Choose organizer model</string>
     <string name="organizer_add">Add organizer</string>
     <string name="organizer_catalog_title">Add organizer</string>
+    <string name="organizer_scan_start">Scan QR code</string>
+    <string name="organizer_code_invalid">Use up to 255 characters without control characters.</string>
     <string name="organizer_scan_intro">Point the camera at the QR code on the organizer or its packaging.</string>
     <string name="organizer_scan_preview">Camera preview for scanning the QR code</string>
     <string name="organizer_scan_looking_up">Checking the code…</string>

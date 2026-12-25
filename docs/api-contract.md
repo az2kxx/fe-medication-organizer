@@ -171,9 +171,13 @@ Zakładka **Kasetka** pobiera przypisania z `GET /api/user-organizers/me`. Po ot
 | Metoda i ścieżka | Żądanie | Odpowiedź sukcesu |
 | --- | --- | --- |
 | `GET /api/organizers` | Bez treści | `200` z tablicą modeli w formacie odczytu cyfrowej kasetki |
+| `GET /api/organizers?productCode=…` | Kod produktu | `200` z jednym modelem z przegródkami |
+| `GET /api/organizers?qrCode=…` | Tekst odczytany przez skaner | `200` z jednym modelem z przegródkami |
 | `POST /api/user-organizers` | `organizerId` (ID modelu) i opcjonalne `displayName` | `201` z nowym przypisaniem, m.in. `id`, `organizerId`, `active`, `isDefault`, `assignedAt` |
 | `PATCH /api/user-organizers/me/{id}/default` | Bez treści, ID przypisania | `204` po ustawieniu domyślnej kasetki |
 | `DELETE /api/user-organizers/me/{id}/default` | Bez treści, ID przypisania | `204` po wyczyszczeniu wyboru domyślnej kasetki |
+
+[Kontroler katalogu](https://github.com/Matt1479/medication-organizer/blob/08c4886ce9c3870d1d4026f3e4553a118133789a/src/main/java/com/matt1479/medicationorganizer/organizers/OrganizerController.java) przyjmuje jeden parametr wyszukiwania. Klient usuwa skrajne białe znaki i koduje całą wartość, również znaki `&`, `+`, `%` i `#`. Treść QR służy wyłącznie do identyfikacji modelu. Po `404` można ponowić wyszukiwanie lub wybrać model ręcznie. Aplikacja odróżnia ten wynik od awarii oraz wygaśnięcia sesji. Sprawdza zgodność zwróconego kodu bez rozróżniania wielkości liter. Zapis wymaga aktywnego modelu i potwierdzenia przez użytkownika.
 
 W bazie MySQL 8.4.6 sprawdzonej z tym backendem opcjonalna nazwa ma typ `VARCHAR(255)`. Formularz liczy znaki po usunięciu skrajnych białych znaków, również gdy nazwa zawiera emoji. Dwa przypisania tego samego modelu mają osobne ID. Dotknięcie kasetki wybiera ją do podglądu. Akcja **Ustaw jako domyślną** zapisuje wybór dla konta. Po każdym zapisie klient ponownie odczytuje listę. Gdy odpowiedź na zapis zaginie, użytkownik może sprawdzić wynik na liście. Ponowienie nieudanego odczytu wysyła wyłącznie `GET`. [Kontroler backendu](https://github.com/Matt1479/medication-organizer/blob/0ae3165580b2dd3a3ccd25b50b27422090689a36/src/main/java/com/matt1479/medicationorganizer/organizers/UserOrganizerController.java) · [Żądanie przypisania](../composeApp/src/androidHostTest/resources/fixtures/organizers/backend-create-assignment-request.json) · [Odpowiedź](../composeApp/src/androidHostTest/resources/fixtures/organizers/backend-created-assignment.json)
 
