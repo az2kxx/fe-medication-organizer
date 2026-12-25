@@ -25,9 +25,6 @@
     <string name="navigation_back_settings">Back to Settings</string>
 
     <string name="today_greeting">Hello, %1$s</string>
-    <string name="today_description">Your plan for today's doses will appear here.</string>
-    <string name="today_first_step_title">Start with your organizer</string>
-    <string name="today_first_step_description">Find the compartment layout and preparation in Organizer.</string>
     <string name="today_open_organizer">Open organizer</string>
 
     <string name="organizer_description">Your organizer's compartment layout will appear here.</string>

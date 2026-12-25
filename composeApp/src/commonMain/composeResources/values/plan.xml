@@ -14,4 +14,5 @@
     <string name="plan_quantity">%1$s %2$s</string>
     <string name="plan_compartment_assigned">Przegródka przypisana</string>
     <string name="plan_layout_failed">Nie udało się wczytać etykiet przegródek.</string>
+    <string name="plan_quantity_unspecified">Nie podano ilości</string>
 </resources>

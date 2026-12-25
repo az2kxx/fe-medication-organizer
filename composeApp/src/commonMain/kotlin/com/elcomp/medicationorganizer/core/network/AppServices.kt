@@ -5,6 +5,7 @@ import com.elcomp.medicationorganizer.core.session.SessionManager
 import com.elcomp.medicationorganizer.core.session.SessionTokenStore
 import com.elcomp.medicationorganizer.features.auth.data.AuthRepository
 import com.elcomp.medicationorganizer.features.auth.data.dto.LoginRequest
+import com.elcomp.medicationorganizer.features.intake.data.*
 import com.elcomp.medicationorganizer.features.organizers.data.OrganizerAssignmentsRepository
 import com.elcomp.medicationorganizer.features.organizers.data.OrganizerCatalogRepository
 import com.elcomp.medicationorganizer.features.organizers.data.OrganizerLayoutRepository
@@ -12,6 +13,7 @@ import com.elcomp.medicationorganizer.features.profile.data.DemoPreferencesStore
 import com.elcomp.medicationorganizer.features.profile.data.LivePreferencesRepository
 import com.elcomp.medicationorganizer.features.profile.data.PreferencesRepository
 import com.elcomp.medicationorganizer.features.profile.data.ProfileRepository
+import com.elcomp.medicationorganizer.features.plan.data.*
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.mock.MockEngine
@@ -40,11 +42,16 @@ class AppServices private constructor(
     val preferences: PreferencesRepository = profile ?: LivePreferencesRepository(api)
     val organizers: OrganizerCatalogRepository? = demoSession?.let { OrganizerCatalogRepository(api) }
     val assignments: OrganizerAssignmentsRepository? = demoSession?.let { OrganizerAssignmentsRepository(api) }
+    internal val plans: PlanRepository =
+        if (demo != null) DemoPlanRepository(demo) else LivePlanRepository(LiveDoseReads(api), organizerLayouts)
     val demoRevision: StateFlow<Long> = demoSession?.revision ?: MutableStateFlow(0L).asStateFlow()
 
     suspend fun signIn(request: LoginRequest) {
         session.signIn { auth.login(request) }
     }
+
+    internal val intake: IntakeRepository =
+        if (demo != null) DemoIntakeRepository(demo) else LiveIntakeRepository(api)
 
     internal suspend fun signInWithDemoAccount() {
         check(settings is ApiSettings.Mock)

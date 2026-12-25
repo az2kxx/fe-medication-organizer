@@ -367,8 +367,8 @@ private fun DoseLine(dose: DoseOccurrence) {
         stringResource(
             Res.string.wizard_dose,
             dose.medicationName,
-            dose.doseAmountSnapshot.content,
-            dose.doseUnitSnapshot,
+            dose.doseAmountSnapshot?.content ?: "—",
+            dose.doseUnitSnapshot.orEmpty(),
             dose.scheduledDate,
             dose.scheduledTime,
         ),

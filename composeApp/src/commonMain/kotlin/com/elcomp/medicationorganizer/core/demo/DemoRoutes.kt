@@ -138,8 +138,8 @@ private class DemoState(empty: Boolean, private val clock: Clock) {
     private data class PreparationDose(
         val key: DoseKey,
         val name: String,
-        val amount: JsonPrimitive,
-        val unit: String,
+        val amount: JsonPrimitive?,
+        val unit: String?,
         val strength: JsonPrimitive?,
         val strengthUnit: String?,
         val form: MedicationForm?,

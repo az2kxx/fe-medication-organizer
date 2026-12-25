@@ -29,7 +29,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.elcomp.medicationorganizer.core.demo.DemoRepository
+import com.elcomp.medicationorganizer.features.plan.data.PlanRepository
 import com.elcomp.medicationorganizer.core.demo.DoseOccurrence
 import com.elcomp.medicationorganizer.core.demo.DoseStatus
 import com.elcomp.medicationorganizer.core.network.ApiException
@@ -39,12 +39,13 @@ import com.elcomp.medicationorganizer.core.time.shiftDate
 import com.elcomp.medicationorganizer.core.ui.AppErrorState
 import com.elcomp.medicationorganizer.core.ui.LoadContent
 import com.elcomp.medicationorganizer.features.organizers.data.UserOrganizer
+import com.elcomp.medicationorganizer.features.organizers.data.dto.CompartmentDefinitionResponse
 import com.elcomp.medicationorganizer.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun PlanContent(
-    demo: DemoRepository,
+    plans: PlanRepository,
     organizer: UserOrganizer,
     revision: Long,
     onReport: (DoseOccurrence) -> Unit,
@@ -63,24 +64,24 @@ internal fun PlanContent(
         onToday = { chosenDate = null },
     )
 
-    var layoutAttempt by remember(demo, organizer.organizerModelId) { mutableIntStateOf(0) }
-    val layout by key(demo, organizer.organizerModelId, layoutAttempt) {
-        produceState<Result<Map<Long, String>>?>(null) {
+    var layoutAttempt by remember(plans, organizer.organizerModelId) { mutableIntStateOf(0) }
+    val layout by key(plans, organizer.organizerModelId, layoutAttempt) {
+        produceState<Result<Map<Long, CompartmentDefinitionResponse>>?>(null) {
             value = try {
-                val compartments = demo.organizerModel(organizer.organizerModelId).compartments
-                Result.success(compartments.associate { it.id to it.label })
+                val compartments = plans.organizerModel(organizer.organizerModelId).compartments
+                Result.success(compartments.associateBy { it.id })
             } catch (error: ApiException) {
                 Result.failure(error)
             }
         }
     }
 
-    key(demo, organizer.id, weekly, firstDate, revision) {
+    key(plans, organizer.id, weekly, firstDate, revision) {
         LoadContent(load = {
             val occurrences = if (weekly) {
-                demo.weeklyPlan(firstDate, organizer.id)
+                plans.weeklyPlan(firstDate, organizer.id)
             } else {
-                demo.dailyPlan(firstDate, organizer.id)
+                plans.dailyPlan(firstDate, organizer.id)
             }
             occurrences.filter { it.userOrganizerId == organizer.id && it.scheduledDate in firstDate..lastDate }
                 .sortedWith(compareBy(DoseOccurrence::scheduledTime, DoseOccurrence::id))
@@ -166,7 +167,7 @@ private fun PlanControls(
 @Composable
 private fun DayDoses(
     doses: List<DoseOccurrence>,
-    labels: Map<Long, String>,
+    labels: Map<Long, CompartmentDefinitionResponse>,
     emptyModifier: Modifier,
     onReport: (DoseOccurrence) -> Unit,
 ) {
@@ -186,12 +187,18 @@ private fun DayDoses(
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(dose.scheduledTime, style = MaterialTheme.typography.titleLarge)
                 Text(dose.medicationName, style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(Res.string.plan_quantity, dose.doseAmountSnapshot.content, dose.doseUnitSnapshot))
+                if (dose.doseAmountSnapshot != null && dose.doseUnitSnapshot != null) {
+                    Text(stringResource(Res.string.plan_quantity, dose.doseAmountSnapshot.content, dose.doseUnitSnapshot))
+                } else {
+                    Text(stringResource(Res.string.plan_quantity_unspecified))
+                }
                 Text(stringResource(status))
                 val compartmentId = dose.compartmentDefinitionId
                 Text(
                     if (compartmentId == null) stringResource(Res.string.schedule_no_compartment)
-                    else labels[compartmentId] ?: stringResource(Res.string.plan_compartment_assigned),
+                    else labels[compartmentId]?.let { slot ->
+                        slot.label.ifBlank { stringResource(Res.string.wizard_compartment_number, slot.positionIndex + 1) }
+                    } ?: stringResource(Res.string.plan_compartment_assigned),
                 )
                 if (dose.status == DoseStatus.PENDING) {
                     val reportLabel = stringResource(

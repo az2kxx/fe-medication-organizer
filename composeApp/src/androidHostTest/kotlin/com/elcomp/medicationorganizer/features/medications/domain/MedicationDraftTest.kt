@@ -137,7 +137,7 @@ class MedicationDraftTest {
 
             medications.replaceSchedule(expected.id, ReplaceSchedule(DEMO_DATE, setOf(1), listOf(ScheduleTime("08:00"))))
             val dose = medications.dailyPlan(DEMO_DATE).single()
-            assertEquals("0.125", dose.doseAmountSnapshot.content)
+            assertEquals("0.125", dose.doseAmountSnapshot?.content)
             assertEquals("ml", dose.doseUnitSnapshot)
             assertTrue(medications.dailyPlan("2026-12-07").isEmpty())
         } finally {
