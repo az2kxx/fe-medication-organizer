@@ -73,6 +73,37 @@ class PreparationWizardTest {
     }
 
     @Test
+    fun resumeOpensFirstUncheckedCompartmentAndThenSummaryWhenAllAreChecked() = withApp {
+        openPreparation()
+        click("preparation-start")
+        click("wizard-mark")
+        waitFor("wizard-step-2")
+        click("wizard-next")
+        click("wizard-mark")
+        waitFor("wizard-step-4")
+        click("wizard-close")
+        click("preparation-resume")
+        waitFor("wizard-step-2")
+        click("wizard-mark")
+        waitFor("wizard-step-3")
+        click("wizard-next")
+        for (index in 4..14) {
+            waitFor("wizard-step-$index")
+            click("wizard-mark")
+        }
+        waitFor("wizard-summary-title")
+        click("wizard-close")
+        click("preparation-resume")
+        waitFor("wizard-summary-title")
+        composeRule.onNodeWithTag("wizard-progress").assertTextEquals("Sprawdzono 14 z 14 przegródek")
+    }
+
+    private fun click(tag: String) {
+        waitFor(tag)
+        composeRule.onNodeWithTag(tag).performScrollTo().performClick()
+    }
+
+    @Test
     fun resumingRestoresTheSavedChecksAndCompletionStaysBlockedWhileAnyIsUnchecked() = withApp { services ->
         val demo = requireNotNull(services.demo)
         runBlocking {
