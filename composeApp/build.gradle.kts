@@ -62,6 +62,17 @@ kotlin {
     }
 }
 
+// This scenario writes to a disposable local Spring/MySQL instance.
+val liveOrganizers = providers.gradleProperty("fe21LiveOrganizers").orNull == "true"
+tasks.withType<Test>().configureEach {
+    if (liveOrganizers) {
+        systemProperty("fe21LiveOrganizers", "true")
+        doNotTrackState("The catalog and assignments are external to Gradle")
+    } else {
+        filter.excludeTestsMatching("com.elcomp.medicationorganizer.features.organizers.data.LiveOrganizerSmokeTest")
+    }
+}
+
 compose.resources {
     packageOfResClass = "com.elcomp.medicationorganizer.resources"
 }
