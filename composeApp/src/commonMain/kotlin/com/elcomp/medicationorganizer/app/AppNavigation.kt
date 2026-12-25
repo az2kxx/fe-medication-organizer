@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -51,6 +50,8 @@ import com.elcomp.medicationorganizer.features.medications.presentation.Medicati
 import com.elcomp.medicationorganizer.features.schedules.presentation.MedicationScheduleContent
 import com.elcomp.medicationorganizer.features.medications.presentation.AddMedicationContent
 import com.elcomp.medicationorganizer.features.medications.presentation.MedicationListContent
+import com.elcomp.medicationorganizer.features.medications.data.MedicationRepository
+import com.elcomp.medicationorganizer.features.medications.presentation.LiveMedicationForm
 import com.elcomp.medicationorganizer.features.plan.presentation.PlanContent
 import com.elcomp.medicationorganizer.features.organizers.data.OrganizerCatalogRepository
 import com.elcomp.medicationorganizer.features.organizers.data.OrganizerLayoutRepository
@@ -113,6 +114,7 @@ internal fun AppNavigation(
     dataRevision: Long,
     savingPreferences: Boolean,
     demo: DemoRepository?,
+    medications: MedicationRepository,
     organizers: OrganizerCatalogRepository?,
     organizerLayouts: OrganizerLayoutRepository,
     assignments: OrganizerAssignmentState?,
@@ -130,6 +132,14 @@ internal fun AppNavigation(
     var editingAssignmentId by rememberSaveable { mutableStateOf<Long?>(null) }
     var catalogFromAssignments by rememberSaveable { mutableStateOf(false) }
     var liveAssignmentId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var liveMedicationRevision by remember { mutableStateOf(0L) }
+    val medicationRevision = if (demo == null) liveMedicationRevision else dataRevision
+    suspend fun saveMedication(write: suspend () -> Unit) {
+        mutations.run {
+            write()
+            if (demo == null) liveMedicationRevision++
+        }
+    }
     val route = Destination.entries.firstOrNull { it.name == routeName } ?: Destination.Today
     val planState = key(route) { rememberSaveableStateHolder() }
     val scrollState = key(route) { rememberScrollState() }
@@ -180,6 +190,8 @@ internal fun AppNavigation(
     }
 
     val tab = route.tab
+    // With tabs the bottom bar already reserves the keyboard area via safeDrawing.
+    // Adding IME padding to the scrolling content would subtract that height a second time.
     val contentInsets = if (tab == null) {
         WindowInsets.safeDrawing
     } else {
@@ -190,7 +202,7 @@ internal fun AppNavigation(
         Column(modifier = Modifier.fillMaxSize()) {
             key(route) {
                 val title = stringResource(route.title)
-                if (route == Destination.MedicationSchedule && demo != null && medicationId != null) {
+                if (route == Destination.MedicationSchedule && medicationId != null) {
                     Column(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(contentInsets).testTag(route.tag)) {
                         val items = assignmentList?.items.orEmpty()
                         if (assignments != null && assignmentList == null) {
@@ -198,7 +210,7 @@ internal fun AppNavigation(
                             SecondaryAction(Res.string.medication_back, "schedule-back-loading") { navigate(Destination.MedicationDetails) }
                         } else {
                             val names = assignmentList?.scheduleAssignmentNames().orEmpty()
-                            MedicationScheduleContent(demo, medicationId!!, items, names, selected?.id, mutations.busy, mutations::run,
+                            MedicationScheduleContent(medications, medicationId!!, items, names, selected?.id, mutations.busy, ::saveMedication,
                                 onSaved = { navigate(Destination.MedicationDetails) }, onBack = { navigate(Destination.MedicationDetails) })
                         }
                     }
@@ -207,7 +219,6 @@ internal fun AppNavigation(
                         .weight(1f)
                         .fillMaxWidth()
                         .windowInsetsPadding(contentInsets)
-                        .imePadding()
                         .verticalScroll(scrollState)
                         .padding(horizontal = 24.dp, vertical = 20.dp)
                         .testTag(route.tag)
@@ -406,28 +417,32 @@ internal fun AppNavigation(
                                 "preparation-back-organizer",
                             ) { navigate(Destination.Organizer) }
                         }
-                        Destination.Medications -> if (demo != null) {
-                            MedicationListContent(demo, revision = dataRevision, onOpen = { id -> medicationId = id; navigate(Destination.MedicationDetails) }) {
-                                navigate(Destination.AddMedication)
+                        Destination.Medications -> MedicationListContent(
+                            medications, revision = medicationRevision,
+                            onOpen = { id -> medicationId = id; navigate(Destination.MedicationDetails) },
+                            onAdd = { navigate(Destination.AddMedication) },
+                        )
+                        Destination.AddMedication -> {
+                            val back = { navigate(Destination.Medications) }
+                            if (demo == null) {
+                                LiveMedicationForm(
+                                    organizerLayouts, liveAssignmentId, mutations.busy,
+                                    onSave = { request -> saveMedication { medications.createMedication(request) } },
+                                    onOrganizer = { navigate(Destination.Organizer) }, onBack = back,
+                                )
+                            } else {
+                                AddMedicationContent(
+                                    isSaving = mutations.busy,
+                                    onSave = { request -> saveMedication { medications.createMedication(request) } },
+                                    onSaved = back, onBack = back,
+                                )
                             }
-                        } else {
-                            Text(stringResource(Res.string.medications_live_unavailable))
                         }
-                        Destination.AddMedication -> if (demo != null) {
-                            AddMedicationContent(
-                                repository = demo,
-                                isSaving = mutations.busy,
-                                onSave = { request -> mutations.run { demo.createMedication(request) } },
-                                onSaved = { navigate(Destination.Medications) },
-                                onBack = { navigate(Destination.Medications) },
-                            )
-                        }
-                        Destination.MedicationDetails -> if (demo != null && medicationId != null) {
-                            val items = assignmentList?.items.orEmpty()
-                            MedicationDetailsContent(demo, medicationId!!, mutations.busy, mutations::run,
+                        Destination.MedicationDetails -> if (medicationId != null) {
+                            MedicationDetailsContent(medications, medicationId!!, mutations.busy, ::saveMedication,
                                 onSchedule = { id -> medicationId = id; navigate(Destination.MedicationSchedule) },
-                                onBack = { navigate(Destination.Medications) }, organizers = items,
-                                organizerNames = assignmentList?.scheduleAssignmentNames().orEmpty(), revision = dataRevision)
+                                onBack = { navigate(Destination.Medications) }, organizers = assignmentList?.items.orEmpty(),
+                                organizerNames = assignmentList?.scheduleAssignmentNames().orEmpty(), revision = medicationRevision)
                         }
                         Destination.MedicationSchedule -> Unit
                         Destination.History -> if (demo != null) {

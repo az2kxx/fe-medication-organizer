@@ -34,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import com.elcomp.medicationorganizer.core.demo.CreateMedication
 import com.elcomp.medicationorganizer.core.demo.MedicationDetails
 import com.elcomp.medicationorganizer.core.time.currentLocalDate
-import com.elcomp.medicationorganizer.core.demo.DemoRepository
 import com.elcomp.medicationorganizer.core.demo.MedicationForm
 import com.elcomp.medicationorganizer.core.network.ApiError
 import com.elcomp.medicationorganizer.core.network.ApiException
@@ -68,24 +67,27 @@ private val medicationDraftSaver = listSaver<MedicationDraft, String>(
 
 @Composable
 internal fun AddMedicationContent(
-    repository: DemoRepository,
+    live: Boolean = false,
+    canSave: Boolean = true,
     onSaved: () -> Unit,
     onBack: () -> Unit,
     initial: MedicationDetails? = null,
     isSaving: Boolean = false,
     backLabel: StringResource = Res.string.medication_back,
-    onSave: suspend (CreateMedication) -> Unit = { repository.createMedication(it) },
+    onSave: suspend (CreateMedication) -> Unit,
 ) {
     var draft by rememberSaveable(initial?.id, stateSaver = medicationDraftSaver) {
-        mutableStateOf(initial?.let { MedicationDraft(it.name, it.doseAmount.content, it.doseUnit, it.startDate, it.endDate.orEmpty(), it.strengthValue?.content.orEmpty(), it.strengthUnit.orEmpty(), it.form) }
+        mutableStateOf(initial?.let { MedicationDraft(it.name, it.doseAmount?.content.orEmpty(), it.doseUnit.orEmpty(), it.startDate, it.endDate.orEmpty(), it.strengthValue?.content.orEmpty(), it.strengthUnit.orEmpty(), it.form) }
             ?: MedicationDraft(startDate = currentLocalDate()))
     }
     var submitted by rememberSaveable { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     val busy = saving || isSaving
     var failure by remember { mutableStateOf<ApiError?>(null) }
+    var unconfirmedCreate by rememberSaveable { mutableStateOf(false) }
     var invalidSubmissions by remember { mutableIntStateOf(0) }
-    val validation = remember(draft) { draft.validate() }
+    val validation = remember(draft, live) { draft.validate(live) }
+    val clearsStrength = live && initial?.strengthValue != null && draft.strengthValue.isBlank()
     val errors = if (submitted) validation.errors else emptyMap()
     val requesters = remember { MedicationField.entries.associateWith { BringIntoViewRequester() } }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -113,10 +115,20 @@ internal fun AddMedicationContent(
                 MedicationField.DOSE_AMOUNT, draft.doseAmount, { change(draft.copy(doseAmount = it)) },
                 errors, requesters, !busy,
             )
-            MedicationInput(
-                MedicationField.DOSE_UNIT, draft.doseUnit, { change(draft.copy(doseUnit = it)) },
-                errors, requesters, !busy,
-            )
+            if (live) {
+                Column(Modifier.bringIntoViewRequester(requesters.getValue(MedicationField.DOSE_UNIT))) {
+                    DoseUnitSelector(draft.doseUnit, !busy) {
+                        keyboard?.hide()
+                        change(draft.copy(doseUnit = it))
+                    }
+                    if (MedicationField.DOSE_UNIT in errors) RequiredChoice()
+                }
+            } else {
+                MedicationInput(
+                    MedicationField.DOSE_UNIT, draft.doseUnit, { change(draft.copy(doseUnit = it)) },
+                    errors, requesters, !busy,
+                )
+            }
         }
         MedicationSection(Res.string.medication_dates_title) {
             Text(stringResource(Res.string.medication_date_hint), style = MaterialTheme.typography.bodyLarge)
@@ -129,7 +141,7 @@ internal fun AddMedicationContent(
                 errors, requesters, !busy,
             )
         }
-        MedicationSection(Res.string.medication_optional_title) {
+        MedicationSection(if (live) Res.string.live_strength_form else Res.string.medication_optional_title) {
             MedicationInput(
                 MedicationField.STRENGTH_VALUE, draft.strengthValue, { change(draft.copy(strengthValue = it)) },
                 errors, requesters, !busy,
@@ -138,7 +150,11 @@ internal fun AddMedicationContent(
                 MedicationField.STRENGTH_UNIT, draft.strengthUnit, { change(draft.copy(strengthUnit = it)) },
                 errors, requesters, !busy,
             )
-            MedicationFormSelector(draft.form, enabled = !busy) { change(draft.copy(form = it)) }
+            if (clearsStrength) Text(stringResource(Res.string.live_keep_strength), color = MaterialTheme.colorScheme.error)
+            Column(Modifier.bringIntoViewRequester(requesters.getValue(MedicationField.FORM))) {
+                MedicationFormSelector(draft.form, enabled = !busy, optional = !live) { change(draft.copy(form = it)) }
+                if (MedicationField.FORM in errors) RequiredChoice()
+            }
         }
 
         if (errors.isNotEmpty()) {
@@ -149,10 +165,13 @@ internal fun AddMedicationContent(
                 color = MaterialTheme.colorScheme.error,
             )
         }
-        failure?.let { error ->
+        if (unconfirmedCreate) {
+            AppErrorState(stringResource(Res.string.live_unknown_create))
+        } else failure?.let { error ->
             AppErrorState(
                 message = stringResource(
-                    if (error == ApiError.INVALID_REQUEST) Res.string.medication_save_rejected
+                    if (live && initial == null && error == ApiError.NOT_FOUND) Res.string.live_missing_assignment
+                    else if (error == ApiError.INVALID_REQUEST) Res.string.medication_save_rejected
                     else Res.string.medication_save_failed,
                 ),
                 modifier = Modifier.testTag("medication-save-error"),
@@ -174,6 +193,8 @@ internal fun AddMedicationContent(
                 try {
                     onSave(request)
                 } catch (error: ApiException) {
+                    unconfirmedCreate = live && initial == null &&
+                        (error.error.retryable || error.error == ApiError.INVALID_RESPONSE)
                     failure = error.error
                     return@AppSubmitButton
                 } finally {
@@ -182,6 +203,7 @@ internal fun AddMedicationContent(
                 onSaved()
             },
             modifier = Modifier.fillMaxWidth().testTag("medication-save"),
+            enabled = canSave && !clearsStrength && !unconfirmedCreate,
             isSaving = busy,
         )
         OutlinedButton(
@@ -204,6 +226,7 @@ private fun MedicationInput(
     enabled: Boolean,
 ) {
     val label = when (field) {
+        MedicationField.FORM -> error("Form uses a selector")
         MedicationField.NAME -> Res.string.medication_name
         MedicationField.DOSE_AMOUNT -> Res.string.medication_dose_amount
         MedicationField.DOSE_UNIT -> Res.string.medication_dose_unit
@@ -213,6 +236,8 @@ private fun MedicationInput(
         MedicationField.STRENGTH_UNIT -> Res.string.medication_strength_unit
     }
     val error = when (errors[field]) {
+        MedicationFieldError.TOO_LONG -> Res.string.live_limit
+        MedicationFieldError.PRECISION -> Res.string.live_precision
         MedicationFieldError.REQUIRED -> Res.string.medication_field_required
         MedicationFieldError.POSITIVE_DECIMAL -> Res.string.medication_positive_decimal
         MedicationFieldError.INVALID_DATE -> Res.string.medication_invalid_date
@@ -224,7 +249,7 @@ private fun MedicationInput(
             KeyboardOptions(keyboardType = KeyboardType.Decimal)
         MedicationField.START_DATE, MedicationField.END_DATE ->
             KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrectEnabled = false)
-        MedicationField.NAME, MedicationField.DOSE_UNIT, MedicationField.STRENGTH_UNIT ->
+        MedicationField.FORM, MedicationField.NAME, MedicationField.DOSE_UNIT, MedicationField.STRENGTH_UNIT ->
             KeyboardOptions(autoCorrectEnabled = false)
     }
     AppTextField(
@@ -253,9 +278,16 @@ private fun MedicationSection(title: StringResource, content: @Composable () -> 
 }
 
 @Composable
+private fun RequiredChoice() {
+    Text(stringResource(Res.string.medication_field_required), color = MaterialTheme.colorScheme.error,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+}
+
+@Composable
 private fun MedicationFormSelector(
     selected: MedicationForm?,
     enabled: Boolean,
+    optional: Boolean,
     onSelect: (MedicationForm?) -> Unit,
 ) {
     Text(stringResource(Res.string.medication_form_label), style = MaterialTheme.typography.titleMedium)
@@ -263,7 +295,7 @@ private fun MedicationFormSelector(
         modifier = Modifier.fillMaxWidth().selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        for (form in listOf(null) + MedicationForm.entries) {
+        for (form in if (optional) listOf(null) + MedicationForm.entries else MedicationForm.entries) {
             val label = when (form) {
                 MedicationForm.TABLET -> Res.string.medication_form_tablet
                 MedicationForm.CAPSULE -> Res.string.medication_form_capsule

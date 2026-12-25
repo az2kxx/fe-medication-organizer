@@ -70,11 +70,11 @@ Przy oczekującej dawce na ekranie **Dzisiaj** lub w planie wybierz **Zgłoś da
 4. Zapis przenosi do szczegółów i pobiera świeży podgląd siedmiu dni od dzisiejszej lokalnej daty lub początku harmonogramu, jeśli jest późniejszy, tylko dla tego leku. Zakończony harmonogram pokazuje pusty bieżący zakres. Dawka bez pasującej przegródki pozostaje widoczna z neutralnym komunikatem. Ponowne wejście do edytora odczytuje zapisane reguły.
 5. Rekreacja aktywności Androida zachowuje kontekst leku i niezapisany formularz. Dane leków i harmonogramów w MOCK są w pamięci instancji usług; wylogowanie, reset demo lub zakończenie procesu przywraca dane demonstracyjne. Trwały zapis preferencji konta demo pozostaje odrębny.
 
-To zakres FE-11/FE-12. Cyfrowa kasetka, pełny ekran Dzisiaj, historia i kreator przygotowania mają własne tickety. Kontrakt tras leków i harmonogramu pozostaje roboczy do integracji z backendem.
+To zakres FE-11/FE-12. Cyfrowa kasetka, pełny ekran Dzisiaj, historia i kreator przygotowania mają własne tickety. Trasy demo pozostają osobne od [kontraktu LIVE](docs/api-contract.md#leki-i-harmonogramy-live-fe-21).
 
 ## Tryby pracy
 
-Aplikacja domyślnie uruchamia się w `MOCK` ze scenariuszem `NORMAL`. Interfejs pokazuje aktywny tryb oraz nazwę scenariusza, jeśli wybrano inny niż domyślny. W `MOCK` możesz wypróbować fikcyjne konto lub użyć formularzy rejestracji i logowania. W `LIVE` **Zacznij** otwiera logowanie do wskazanego backendu. Leki, plan, przygotowanie i historia są dostępne w roboczym repozytorium `MOCK`. [Kontrakt API](docs/api-contract.md)
+Aplikacja domyślnie uruchamia się w `MOCK` ze scenariuszem `NORMAL`. Interfejs pokazuje aktywny tryb oraz nazwę scenariusza, jeśli wybrano inny niż domyślny. W `MOCK` możesz wypróbować fikcyjne konto lub użyć formularzy rejestracji i logowania. W `LIVE` **Zacznij** otwiera logowanie do wskazanego backendu. Leki i harmonogramy działają w obu trybach. Plan, przygotowanie i historia są dostępne w `MOCK`. [Kontrakt API](docs/api-contract.md)
 
 Sesja `MOCK` istnieje w pamięci procesu. `LIVE` przechowuje token i czas wygaśnięcia w bezpiecznym magazynie platformy. Po ponownym uruchomieniu aplikacja może przywrócić ważną sesję dla tego samego adresu API. Wylogowanie, wygaśnięcie sesji lub odpowiedź `401` z chronionej trasy kieruje do logowania. [Obsługa sesji](docs/architecture.md#obsługa-sesji)
 
@@ -138,6 +138,22 @@ W LIVE wybierz **Kasetka → Dodaj kasetkę**, wybierz model, wpisz opcjonalną 
 1. Na symulatorze iOS uruchom `iosApp` w domyślnym `MOCK` i wybierz **Wypróbuj demo**. Otwórz **Kasetka → Zarządzaj kasetkami**. Użyj zapasowej kasetki i sprawdź jej nazwę oraz podsumowanie układu w zakładce Kasetka. W **Przygotowaniu kasetki** sprawdź nazwę tego samego przypisania.
 2. Wróć do zarządzania, wybierz znowu pierwszą kasetkę, a zapasową nazwij inaczej i ustaw jako domyślną. Sprawdź, że tylko zapasowa ma oznaczenie domyślnej, a bieżący wybór wskazuje pierwszą kasetkę.
 3. Wybierz **Wybierz model kasetki**, otwórz model i wybierz **Wybierz ten model**. Wpisz fikcyjną nazwę i kliknij **Przypisz kasetkę**. Wróć do zarządzania, zdezaktywuj nowe przypisanie, aktywuj je ponownie, a następnie usuń je przez **Usuń przypisanie**. [Kontrakt przypisań](docs/api-contract.md#robocze-przypisania-kasetek-w-mock)
+
+## Leki i harmonogramy LIVE (FE-21)
+
+Używaj wyłącznie fikcyjnych danych i osobnej bazy testowej. W backendzie [d58efc3](https://github.com/Matt1479/medication-organizer/tree/d58efc307514f300b0ad6fae3ad139aca28a591a) ogólna lista i odczyt leku po ID wymagają weryfikacji uprawnień po stronie serwera. Klient pobiera leki przez `GET /api/medications/me`.
+
+1. Uruchom serwer z MySQL i skonfiguruj `LIVE`. Przypisz kasetkę do konta.
+2. Otwórz **Leki → Dodaj lek**. Wybierz kasetkę, wpisz fikcyjną nazwę i ilość, wybierz jednostkę i postać. Po zapisie kasetka jest przypisana na stałe do tego wpisu.
+3. Otwórz lek i wybierz **Harmonogram leku**. Zaznacz dni i ustaw godziny. Po zapisaniu sprawdź regułę w szczegółach. Otwórz lek ponownie po restarcie i sprawdź przypisanie, status oraz godziny.
+4. W edytorze zapisz inną godzinę. Sprawdź najnowszą wersję po ponownym zalogowaniu. Zapisanie samej reguły nie uruchamia w LIVE planu dawek ani przypomnień.
+
+Test UI Androida działa w Robolectric z lokalnym serwerem `http://127.0.0.1:8080`. Na pustej bazie najpierw uruchom poniższy skrypt kasetek, aby wprowadzić aktywny model. Druga komenda tworzy dwa dodatkowe konta, dwa przypisania, lek i wersje harmonogramu. Dane pozostają w bazie. Bez flagi Gradle pomija ten scenariusz.
+
+```sh
+python3 scripts/smoke_live_organizers.py
+./gradlew :androidApp:testDebugUnitTest -Pfe21LiveMedications=true --tests '*LiveMedicationFlowTest'
+```
 
 ## Test kontraktu LIVE dla kasetek (FE-21)
 

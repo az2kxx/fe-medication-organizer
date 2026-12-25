@@ -1,0 +1,62 @@
+[
+  {
+    "id": 1,
+    "userId": 1,
+    "userOrganizerId": 2,
+    "schedules": [
+      {
+        "id": 1,
+        "days": [
+          "MONDAY",
+          "WEDNESDAY"
+        ],
+        "times": [
+          {
+            "time": "07:30:00",
+            "timeOfDay": "MORNING"
+          },
+          {
+            "time": "16:00:00",
+            "timeOfDay": null
+          }
+        ],
+        "validFrom": "2026-12-23",
+        "validUntil": null,
+        "createdAt": "2026-12-21T19:55:11.681198Z",
+        "replacedAt": "2026-12-21T19:55:11.705261Z"
+      },
+      {
+        "id": 2,
+        "days": [
+          "MONDAY",
+          "WEDNESDAY"
+        ],
+        "times": [
+          {
+            "time": "09:00:00",
+            "timeOfDay": "MORNING"
+          },
+          {
+            "time": "16:00:00",
+            "timeOfDay": null
+          }
+        ],
+        "validFrom": "2026-12-23",
+        "validUntil": null,
+        "createdAt": "2026-12-21T19:55:11.705622Z",
+        "replacedAt": null
+      }
+    ],
+    "name": "Test A",
+    "strengthValue": null,
+    "strengthUnit": null,
+    "form": "TABLET",
+    "doseAmount": 0.25,
+    "doseUnit": "ML",
+    "startDate": "2026-12-23",
+    "endDate": null,
+    "status": "ACTIVE",
+    "createdAt": "2026-12-21T19:55:11.649271Z",
+    "updatedAt": "2026-12-21T19:55:11.649271Z"
+  }
+]

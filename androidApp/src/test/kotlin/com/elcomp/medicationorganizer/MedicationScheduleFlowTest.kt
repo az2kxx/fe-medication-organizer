@@ -37,6 +37,7 @@ class MedicationScheduleFlowTest {
         val medication = "Preparat demonstracyjny o przedłużonym uwalnianiu w tabletkach powlekanych 100 mg"
         createMedication(medication)
         composeRule.onNodeWithTag("tab-today").performClick()
+        waitFor("simplified-dose")
         click("today-open-settings")
         waitFor("preferences-text-200")
         click("preferences-text-200")

@@ -1,0 +1,21 @@
+<resources>
+    <string name="live_need_organizer">Najpierw przypisz kasetkę do konta. Wróć do Leków, aby dodać lek.</string>
+    <string name="live_pick_organizer">Wybierz kasetkę dla tego leku. Po zapisie nie można zmienić przypisania.</string>
+    <string name="live_tablet">tabl.</string>
+    <string name="live_capsule">kaps.</string>
+    <string name="live_drop">kropla</string>
+    <string name="live_puff">wziew</string>
+    <string name="live_unit">jedn.</string>
+    <string name="live_strength_form">Postać leku i opcjonalna moc</string>
+    <string name="live_keep_strength">Nie można usunąć zapisanej mocy. Wpisz wartość i jednostkę.</string>
+    <string name="live_precision">Wpisz maksymalnie 36 cyfr przed przecinkiem i 2 po nim.</string>
+    <string name="live_deactivate">Lek zostanie oznaczony jako nieaktywny na Twoim koncie.</string>
+    <string name="live_schedule_dates">Początek nie może być wcześniejszy niż dziś ani niż początek przyjmowania leku. Jeśli lek ma datę końcową, podaj też koniec harmonogramu najpóźniej w tym dniu.</string>
+    <string name="live_schedule_rejected">Serwer odrzucił zmianę. Sprawdź daty, dni i godziny. Sama zmiana pory dnia nie wystarcza do zastąpienia harmonogramu.</string>
+    <string name="live_suspend">Zawieś wpis</string>
+    <string name="live_resume">Aktywuj wpis</string>
+    <string name="live_rule">Zapisany harmonogram</string>
+    <string name="live_limit">Wpisz maksymalnie 255 znaków.</string>
+    <string name="live_unknown_create">Nie udało się potwierdzić zapisu. Wróć do listy i sprawdź, czy lek został dodany, zanim dodasz go ponownie.</string>
+    <string name="live_missing_assignment">Kasetka nie jest już dostępna. Wróć do listy i wybierz aktywną kasetkę.</string>
+</resources>

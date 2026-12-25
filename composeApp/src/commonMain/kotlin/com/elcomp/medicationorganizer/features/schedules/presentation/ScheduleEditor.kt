@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -45,6 +44,8 @@ import androidx.compose.ui.unit.dp
 import com.elcomp.medicationorganizer.core.demo.ReplaceSchedule
 import com.elcomp.medicationorganizer.core.demo.TimeOfDay
 import com.elcomp.medicationorganizer.core.network.ApiException
+import com.elcomp.medicationorganizer.core.network.ApiError
+import com.elcomp.medicationorganizer.core.time.currentLocalDate
 import com.elcomp.medicationorganizer.core.ui.AppActionButton
 import com.elcomp.medicationorganizer.core.ui.AppErrorState
 import com.elcomp.medicationorganizer.core.ui.AppSubmitButton
@@ -91,12 +92,13 @@ fun ScheduleEditor(
     isSaving: Boolean = false,
     modifier: Modifier = Modifier,
     medicationDates: ScheduleDateRange? = null,
+    live: Boolean = false,
     header: @Composable () -> Unit = {},
 ) {
     require(medicationId > 0)
     key(medicationId, initialSchedule) {
         ScheduleEditorContent(
-            medicationId, initialSchedule, onSave, onSaved, onCancel, isSaving, modifier, medicationDates, header,
+            medicationId, initialSchedule, onSave, onSaved, onCancel, isSaving, modifier, medicationDates, live, header,
         )
     }
 }
@@ -111,6 +113,7 @@ private fun ScheduleEditorContent(
     isSaving: Boolean,
     modifier: Modifier,
     medicationDates: ScheduleDateRange?,
+    live: Boolean,
     header: @Composable () -> Unit,
 ) {
     val initialDraft = remember { initialSchedule?.let(ScheduleDraft::from) ?: ScheduleDraft() }
@@ -119,7 +122,7 @@ private fun ScheduleEditorContent(
     var nextRowKey by rememberSaveable { mutableIntStateOf(initialDraft.times.size) }
     var attempted by rememberSaveable { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
+    var failure by remember { mutableStateOf<ApiError?>(null) }
     var saved by remember { mutableStateOf(false) }
     var invalidSubmissions by remember { mutableIntStateOf(0) }
     val busy = saving || isSaving
@@ -133,7 +136,7 @@ private fun ScheduleEditorContent(
 
     fun update(value: ScheduleDraft) {
         draft = value
-        failed = false
+        failure = null
         saved = false
     }
 
@@ -151,7 +154,7 @@ private fun ScheduleEditorContent(
     }
 
     Column(
-        modifier = modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(24.dp).testTag("schedule-editor"),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -211,7 +214,7 @@ private fun ScheduleEditorContent(
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrectEnabled = false, imeAction = ImeAction.Next),
                                 modifier = Modifier.testTag("schedule-time-$index"),
                             )
-                            TimeOfDayPicker(index, entry.timeOfDay, !busy) { period ->
+                            TimeOfDayPicker(index, entry.timeOfDay, !busy, live) { period ->
                                 update(draft.copy(times = draft.times.mapIndexed { i, old -> if (i == index) old.copy(timeOfDay = period) else old }))
                             }
                             OutlinedButton(
@@ -259,15 +262,24 @@ private fun ScheduleEditorContent(
             modifier = Modifier.bringIntoViewRequester(untilRequester).testTag("schedule-valid-until"),
         )
         val scheduleDates = ScheduleDateRange.from(draft.validFrom, draft.validUntil)
-        if (medicationDates != null && scheduleDates?.isDisjointFrom(medicationDates) == true) {
+        val outsideLiveDates = live && validation.request?.let {
+            medicationDates?.allowsReplacement(it, currentLocalDate()) == false
+        } == true
+        if (outsideLiveDates) {
+            Text(stringResource(Res.string.live_schedule_dates), color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.testTag("live-invalid-dates").semantics { liveRegion = LiveRegionMode.Polite })
+        } else if (!live && medicationDates != null && scheduleDates?.isDisjointFrom(medicationDates) == true) {
             Text(
                 stringResource(Res.string.schedule_outside_medication_dates),
                 Modifier.testTag("schedule-outside-medication-dates").semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
-        if (failed) {
+        if (failure != null) {
             Box(Modifier.testTag("schedule-save-error")) {
-                AppErrorState(message = stringResource(Res.string.schedule_save_failed))
+                AppErrorState(message = stringResource(
+                    if (live && failure == ApiError.INVALID_REQUEST) Res.string.live_schedule_rejected
+                    else Res.string.schedule_save_failed,
+                ))
             }
         }
         if (saved) {
@@ -278,7 +290,7 @@ private fun ScheduleEditorContent(
         }
         AppSubmitButton(
             text = stringResource(Res.string.schedule_save),
-            enabled = !busy,
+            enabled = !busy && !outsideLiveDates,
             isSaving = busy,
             onSubmit = {
                 attempted = true
@@ -288,14 +300,14 @@ private fun ScheduleEditorContent(
                     invalidSubmissions++
                 } else {
                     saving = true
-                    failed = false
+                    failure = null
                     saved = false
                     try {
                         onSave(medicationId, request)
                         saved = true
                         onSaved()
-                    } catch (_: ApiException) {
-                        failed = true
+                    } catch (error: ApiException) {
+                        failure = error.error
                     } finally {
                         saving = false
                     }
@@ -312,7 +324,7 @@ private fun ScheduleEditorContent(
 }
 
 @Composable
-private fun TimeOfDayPicker(index: Int, selected: TimeOfDay?, enabled: Boolean, onSelect: (TimeOfDay?) -> Unit) {
+private fun TimeOfDayPicker(index: Int, selected: TimeOfDay?, enabled: Boolean, live: Boolean, onSelect: (TimeOfDay?) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         OutlinedButton(
@@ -322,6 +334,7 @@ private fun TimeOfDayPicker(index: Int, selected: TimeOfDay?, enabled: Boolean, 
         ) { Text(stringResource(Res.string.schedule_time_of_day, stringResource(periodLabel(selected)))) }
         DropdownMenu(expanded = expanded && enabled, onDismissRequest = { expanded = false }) {
             for (period in listOf(null) + TimeOfDay.entries) {
+                if (live && period == TimeOfDay.OTHER) continue
                 DropdownMenuItem(
                     text = { Text(stringResource(periodLabel(period))) },
                     onClick = { onSelect(period); expanded = false },
@@ -354,7 +367,7 @@ private fun fieldErrorText(error: ScheduleFieldError): String = stringResource(
     },
 )
 
-private fun weekdayLabel(day: Int): StringResource = when (day) {
+internal fun weekdayLabel(day: Int): StringResource = when (day) {
     1 -> Res.string.schedule_monday
     2 -> Res.string.schedule_tuesday
     3 -> Res.string.schedule_wednesday
@@ -364,7 +377,7 @@ private fun weekdayLabel(day: Int): StringResource = when (day) {
     else -> Res.string.schedule_sunday
 }
 
-private fun periodLabel(period: TimeOfDay?): StringResource = when (period) {
+internal fun periodLabel(period: TimeOfDay?): StringResource = when (period) {
     TimeOfDay.MORNING -> Res.string.schedule_morning
     TimeOfDay.NOON -> Res.string.schedule_noon
     TimeOfDay.EVENING -> Res.string.schedule_evening
