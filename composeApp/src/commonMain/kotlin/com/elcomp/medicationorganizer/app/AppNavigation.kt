@@ -124,6 +124,7 @@ internal fun AppNavigation(
     val mutationScope = rememberCoroutineScope()
     val mutations = remember(mutationScope) { MutationRunner(mutationScope) }
     val liveChanges = remember(organizerLayouts, mutations) { LiveAssignmentChanges(mutations) }
+    val profileSave = remember(mutationScope) { MutationRunner(mutationScope) }
     var medicationId by rememberSaveable { mutableStateOf<Long?>(null) }
     var routeName by rememberSaveable { mutableStateOf(Destination.Today.name) }
     var editingAssignmentId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -290,6 +291,7 @@ internal fun AppNavigation(
                                 navigate(Destination.OrganizerCatalog)
                             }
                             if (assignments == null) {
+                                Text(stringResource(Res.string.preparation_live_unavailable))
                                 LiveOrganizerPicker(
                                     repository = organizerLayouts,
                                     changes = liveChanges,
@@ -382,7 +384,8 @@ internal fun AppNavigation(
                         }
                         Destination.Preparation -> {
                             when {
-                                assignments == null || demo == null -> AppEmptyState(
+                                demo == null -> Text(stringResource(Res.string.preparation_live_unavailable))
+                                assignments == null -> AppEmptyState(
                                     title = stringResource(Res.string.preparation_empty_title),
                                     message = stringResource(Res.string.preparation_empty_message),
                                 )
@@ -408,10 +411,7 @@ internal fun AppNavigation(
                                 navigate(Destination.AddMedication)
                             }
                         } else {
-                            AppEmptyState(
-                                title = stringResource(Res.string.medications_empty_title),
-                                message = stringResource(Res.string.medications_empty_message),
-                            )
+                            Text(stringResource(Res.string.medications_live_unavailable))
                         }
                         Destination.AddMedication -> if (demo != null) {
                             AddMedicationContent(
@@ -451,9 +451,10 @@ internal fun AppNavigation(
                                     email = profile.email,
                                     initialName = profile.displayName.orEmpty(),
                                     onSave = { name ->
-                                        onSaveDisplayName(name)
+                                        profileSave.run { onSaveDisplayName(name) }
                                         navigate(Destination.Settings)
                                     },
+                                    saving = profileSave.busy,
                                 )
                             }
                             SecondaryAction(Res.string.navigation_back_settings, "navigation-back-settings") {
