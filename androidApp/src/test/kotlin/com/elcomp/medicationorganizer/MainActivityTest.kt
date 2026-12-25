@@ -278,7 +278,8 @@ class MainActivityTest {
     @Test
     fun organizerOpensPreparationAndBothBackActionsReturnToOrganizer() {
         startFromWelcome()
-        composeRule.onNodeWithTag("today-open-organizer").performScrollTo().performClick()
+        waitForTodayContent()
+        composeRule.onNodeWithTag("today-open-organizer").performScrollTo().assertIsEnabled().performClick()
         composeRule.onNodeWithTag("screen-organizer").assertIsDisplayed()
         assertSelectedModel(1, "ELC-7X2-DEMO", 14)
         openPreparation()
@@ -552,7 +553,13 @@ class MainActivityTest {
         composeRule.onNode(matcher).assertIsDisplayed()
     }
 
+    private fun waitForTodayContent() {
+        // The summary changes the position of both actions. New accounts have no organizer yet.
+        waitForNode(hasTestTag("simplified-dose") or hasText("Brak aktywnej kasetki"))
+    }
+
     private fun openSettings() {
+        waitForTodayContent()
         composeRule.onNodeWithTag("today-open-settings").performScrollTo().performClick()
         assertEventuallyDisplayed(hasTestTag("screen-settings"))
     }

@@ -104,7 +104,10 @@ internal fun PreparationContent(
         }
         return
     }
-    key(demo, assignment.id, assignment.organizerModelId, revision, reads) {
+    // The start POST can publish its revision before the caller receives the response.
+    // Keep the submitting form alive until it opens the wizard or re-reads the session.
+    var startingRevision by remember(assignment.id) { mutableStateOf<Long?>(null) }
+    key(demo, assignment.id, assignment.organizerModelId, startingRevision ?: revision, reads) {
         LoadContent(load = { demo.organizerModel(assignment.organizerModelId) to demo.currentPreparationOrNull(assignment.id) }) {
                 (model, session) ->
             when (session?.status) {
@@ -113,11 +116,13 @@ internal fun PreparationContent(
                     if (session != null) PreviousSession(session)
                     StartForm(demo, assignment, model, busy) { request ->
                         notice = null
+                        startingRevision = revision
                         try {
                             notice = startOrExplain { mutate { demo.startPreparation(request, assignment.id) } }
                             if (notice == null) wizardOpen = true
                         } finally {
                             // Settle the outcome from the account, never with a second POST.
+                            startingRevision = null
                             reads++
                         }
                     }
