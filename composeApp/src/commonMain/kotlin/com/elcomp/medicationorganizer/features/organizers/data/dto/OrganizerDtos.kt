@@ -3,10 +3,7 @@ package com.elcomp.medicationorganizer.features.organizers.data.dto
 import com.elcomp.medicationorganizer.core.demo.TimeOfDay
 import kotlinx.serialization.Serializable
 
-/**
- * Catalog entry from `GET /api/organizer-models`. Fields follow the backend design document. The list shape
- * and the absence of compartments in list items are working assumptions until the backend implements the route.
- */
+/** Summary returned by the legacy MOCK catalog used for model selection. */
 @Serializable
 data class OrganizerModelSummary(
     val id: Long,
@@ -18,7 +15,7 @@ data class OrganizerModelSummary(
     val active: Boolean,
 )
 
-/** Model with its compartment layout from `GET /api/organizer-models/{id}`. */
+/** UI model shared by demo catalog fixtures and the signed-in layout adapter. */
 @Serializable
 data class OrganizerModelDetails(
     val id: Long,
@@ -39,6 +36,8 @@ data class CompartmentDefinitionResponse(
     val label: String,
     val dayOfWeek: Int? = null,
     val timeOfDay: TimeOfDay? = null,
+    val timeFrom: String? = null,
+    val timeTo: String? = null,
 )
 
 fun OrganizerModelDetails.toSummary() = OrganizerModelSummary(

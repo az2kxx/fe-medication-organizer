@@ -6,6 +6,7 @@ import com.elcomp.medicationorganizer.core.demo.TimeOfDay
 import com.elcomp.medicationorganizer.core.network.apiJson
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -99,6 +100,21 @@ class ScheduleDraftTest {
         assertNull(reversed.request)
         assertEquals(mapOf(ScheduleField.VALID_UNTIL to ScheduleFieldError.END_BEFORE_START), reversed.errors)
         assertNull(assertNotNull(validDraft.copy(validUntil = " ").validate().request).validUntil)
+    }
+
+    @Test
+    fun disjointnessUsesRealInclusiveDatesAndSupportsOpenEndedPeriods() {
+        val medication = assertNotNull(ScheduleDateRange.from("2028-02-29", null))
+        val earlier = assertNotNull(ScheduleDateRange.from("2028-02-01", "2028-02-28"))
+        val touching = assertNotNull(ScheduleDateRange.from("2028-02-01", "2028-02-29"))
+        val later = assertNotNull(ScheduleDateRange.from(" 2028-03-01 ", " "))
+        assertTrue(earlier.isDisjointFrom(medication))
+        assertTrue(medication.isDisjointFrom(earlier))
+        assertFalse(touching.isDisjointFrom(medication))
+        assertFalse(later.isDisjointFrom(medication))
+        assertNull(ScheduleDateRange.from("2027-02-29", null))
+        assertNull(ScheduleDateRange.from("2028-02-29", "2028-02-30"))
+        assertNull(ScheduleDateRange.from("2028-02-29", "2028-02-28"))
     }
 
     @Test

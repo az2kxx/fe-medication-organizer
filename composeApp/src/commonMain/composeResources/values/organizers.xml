@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="organizer_choose_model">Wybierz model kasetki</string>
     <string name="organizer_add">Dodaj kasetkę</string>
     <string name="organizer_catalog_title">Dodaj kasetkę</string>
     <string name="organizer_scan_intro">Skieruj aparat na kod QR na kasetce lub jej opakowaniu.</string>

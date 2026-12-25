@@ -47,8 +47,14 @@ Polecenie sprawdza kompilację aplikacji i frameworka dla symulatora. Do testu s
 1. Uruchom schemat `iosApp` w konfiguracji Debug na symulatorze. Zostaw domyślny tryb `MOCK`.
 2. Wybierz **Wypróbuj demo**, aby zalogować się na fikcyjne konto i otworzyć Dzisiaj. Przejdź do kasetki główną akcją, otwórz Przygotowanie i wróć do Kasetki. Otwórz Historię dolną zakładką i wróć zakładką Dzisiaj.
 3. Z Dzisiaj otwórz Ustawienia i sprawdź adres e-mail konta demo. W edycji profilu spróbuj zapisać pustą nazwę i sprawdź komunikat przy polu. Zapisz fikcyjną nazwę i sprawdź ją w Ustawieniach po wylogowaniu i ponownym zalogowaniu na to samo konto.
-4. W Ustawieniach włącz tryb uproszczony i wysoki kontrast, wybierz tekst 200% i zapisz. Na ekranie Dzisiaj sprawdź dawkę demo o 08:00 i główny przycisk do kasetki. Zamknij aplikację, uruchom ją ponownie i wybierz **Wypróbuj demo**. Sprawdź ekran Dzisiaj i zapisane wartości w Ustawieniach.
+4. W Ustawieniach włącz tryb uproszczony i wysoki kontrast, wybierz tekst 200% i zapisz. Na ekranie Dzisiaj sprawdź pierwszą oczekującą dawkę dla lokalnej daty albo komunikat o pustym planie oraz przycisk do kasetki. Zamknij aplikację, uruchom ją ponownie i wybierz **Wypróbuj demo**. Sprawdź ekran Dzisiaj i zapisane wartości w Ustawieniach.
 5. Powtórz przebieg w PL i EN. Zwiększ tekst także w ustawieniach systemowych i sprawdź, czy formularz, główne przyciski i cztery zakładki pozostają dostępne. Z VoiceOver sprawdź kolejność fokusu, etykiety pól, odczyt wyboru skali, przełączników, zakładek i błędu przy polu. W symulatorze sprawdzisz etykiety i role przez Accessibility Inspector. [Testowanie dostępności w aplikacji](https://developer.apple.com/documentation/accessibility/performing-accessibility-testing-for-your-app)
+
+### Plan dnia i tygodnia w demo
+
+Wybierz **Wypróbuj demo** i otwórz plan z ekranu **Dzisiaj**. Wybierz tydzień, następnie poniedziałek w okresie obowiązywania demonstracyjnego leku (od 2 listopada 2026). Zobaczysz dawkę o 08:00. Wybierz wtorek, by sprawdzić pusty dzień. Możesz zmienić aktywną kasetkę i wrócić do bieżącej daty. Widok korzysta z zapisanych harmonogramów w MOCK. Interaktywna przegródka jest częścią [FE-10](https://github.com/az2kxx/fe-medication-organizer/issues/10).
+
+Przy oczekującej dawce na ekranie **Dzisiaj** lub w planie wybierz **Zgłoś dawkę leku**, zaznacz **Przyjęto** lub **Pominięto** i zapisz. Po zamknięciu formularza otwórz **Historię**. Pierwszy widoczny zakres obejmuje planowaną datę zgłoszonej dawki.
 
 ### Dodanie leku w demo na iOS
 
@@ -61,7 +67,7 @@ Polecenie sprawdza kompilację aplikacji i frameworka dla symulatora. Do testu s
 1. Wybierz **Wypróbuj demo → Leki → Dodaj lek**. Wpisz fikcyjną nazwę, ilość `0,25`, jednostkę `ml` i datę początku, następnie zapisz.
 2. Wybierz lek na liście. **Edytuj dane leku** pozwala zmienić wszystkie pola; **Zawieś w planie**, **Wznów w planie** i potwierdzane **Dezaktywuj wpis** zmieniają status z zachowaniem wcześniejszych potwierdzeń.
 3. Wybierz **Harmonogram leku**, aktywną kasetkę, dni i co najmniej jedną godzinę. Pora dnia jest osobnym, opcjonalnym wyborem. Daty określają okres reguły; godziny `8:00` i `08:00` oznaczają tę samą godzinę.
-4. Zapis przenosi do szczegółów i pobiera świeży podgląd pierwszych siedmiu dni od początku harmonogramu, tylko dla tego leku. Dawka bez pasującej przegródki pozostaje widoczna z neutralnym komunikatem. Ponowne wejście do edytora odczytuje zapisane reguły.
+4. Zapis przenosi do szczegółów i pobiera świeży podgląd siedmiu dni od dzisiejszej lokalnej daty lub początku harmonogramu, jeśli jest późniejszy, tylko dla tego leku. Zakończony harmonogram pokazuje pusty bieżący zakres. Dawka bez pasującej przegródki pozostaje widoczna z neutralnym komunikatem. Ponowne wejście do edytora odczytuje zapisane reguły.
 5. Rekreacja aktywności Androida zachowuje kontekst leku i niezapisany formularz. Dane leków i harmonogramów w MOCK są w pamięci instancji usług; wylogowanie, reset demo lub zakończenie procesu przywraca dane demonstracyjne. Trwały zapis preferencji konta demo pozostaje odrębny.
 
 To zakres FE-11/FE-12. Cyfrowa kasetka, pełny ekran Dzisiaj, historia i kreator przygotowania mają własne tickety. Kontrakt tras leków i harmonogramu pozostaje roboczy do integracji z backendem.
@@ -72,7 +78,7 @@ Aplikacja domyślnie uruchamia się w `MOCK` ze scenariuszem `NORMAL`. Interfejs
 
 Sesja `MOCK` istnieje w pamięci procesu. `LIVE` przechowuje token i czas wygaśnięcia w bezpiecznym magazynie platformy. Po ponownym uruchomieniu aplikacja może przywrócić ważną sesję dla tego samego adresu API. Wylogowanie, wygaśnięcie sesji lub odpowiedź `401` z chronionej trasy kieruje do logowania. [Obsługa sesji](docs/architecture.md#obsługa-sesji)
 
-Edycja nazwy profilu i zapis trzech preferencji dostępności działają w `MOCK`. Po ponownym uruchomieniu preferencje wracają po zalogowaniu na wbudowane konto demo. W `LIVE` Ustawienia udostępniają wylogowanie. Integracja profilu i preferencji czeka na potwierdzenie tras backendu. [Kontrakt API](docs/api-contract.md#roboczy-profil-i-preferencje-w-mock)
+W obu trybach **Dzisiaj → Ustawienia** pozwala zapisać tryb uproszczony, kontrast i skalę tekstu. W `LIVE` ustawienia należą do zalogowanego konta. Na nowym koncie aplikacja tworzy preferencje przy pierwszym odczycie. Aby sprawdzić zapis, zmień jedno ustawienie, zapisz je i uruchom ponownie aplikację z tym samym adresem API. W `MOCK` ustawienia wbudowanego konta demo są przechowywane na urządzeniu. Edycja nazwy profilu działa w `MOCK`. [Kontrakt API](docs/api-contract.md)
 
 Parametry startowe poniżej działają w konfiguracji `Debug`. W `LIVE` podaj sam origin, np. `https://api.example.com`. Repozytorium dodaje ścieżkę `/api`. Z lokalnym backendem połączysz się przez HTTP pod adresami z przykładów. Dla zdalnego backendu użyj HTTPS.
 
@@ -120,6 +126,12 @@ Testy oraz kod funkcji mogą tworzyć `AppServices.create(ApiSettings.Mock())` l
 W `NORMAL` zaloguj fikcyjne konto przez `services.signIn(LoginRequest(...))` przed odczytem planu z `services.demo`. Dla `DEMO_DATE` (`2026-11-02`) i `DEMO_ORGANIZER_ID` (`1`) dodaj lek, przypisz mu dawkę o 20:00 i odczytaj plan ponownie. Przygotuj przegródki zgodnie z planem, oznacz przyjęcie jednej dawki i pominięcie drugiej. Kolejny odczyt historii pokaże obie deklaracje.
 
 Wylogowanie przywraca przypisania kasetek, roboczy plan, przygotowanie i historię do stanu początkowego. Konto utworzone w bieżącej instancji `AppServices` zachowuje profil i preferencje do ponownego zalogowania w tej instancji. Preferencje wbudowanego konta `alex@example.com` host zapisuje na urządzeniu. `resetDemo()` przywraca początkową listę kont i domyślne preferencje. Instancję utworzoną bezpośrednio w teście zwolnij po sprawdzeniu przez `close()`.
+
+### Cyfrowa kasetka
+
+Wybierz **Wypróbuj demo → Kasetka → Otwórz przegródki**. W widoku **Cała kasetka** otwórz poniedziałkową przegródkę poranną. W domyślnym planie demonstracyjnym zobaczysz lek o 08:00. Otwórz wieczorną przegródkę, a potem przełącz **Dzień**, żeby obejrzeć układ dla jednej daty.
+
+W LIVE wybierz **Kasetka → Dodaj kasetkę**, wybierz model, wpisz opcjonalną nazwę i naciśnij **Przypisz kasetkę**. Możesz przypisać ten sam model drugi raz jako osobny egzemplarz. Zaznacz kasetkę i wybierz **Ustaw jako domyślną**. Po wylogowaniu i ponownym zalogowaniu sprawdź, która kasetka ma oznaczenie „domyślna”. Przycisk **Wyczyść wybór domyślnej kasetki** zachowuje oba przypisania. [Kontrakt przypisań LIVE](docs/api-contract.md#przypisywanie-kasetki-w-live-fe-21)
 
 ### Przypisania kasetek w demo
 

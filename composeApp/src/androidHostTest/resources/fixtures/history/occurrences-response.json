@@ -1,0 +1,20 @@
+[
+  {
+    "occurrence": {
+      "id": 52, "medicationId": 12, "medicationName": "Lek B", "userOrganizerId": 4,
+      "compartmentDefinitionId": null, "scheduledDate": "2026-11-02", "scheduledTime": "10:00",
+      "doseAmountSnapshot": 0.25, "doseUnitSnapshot": "TABLET", "status": "MISSED"
+    }
+  },
+  {
+    "occurrence": {
+      "id": 51, "medicationId": 13, "medicationName": "Lek A", "userOrganizerId": 4,
+      "compartmentDefinitionId": 10, "scheduledDate": "2026-11-01", "scheduledTime": "19:30",
+      "doseAmountSnapshot": 1, "doseUnitSnapshot": "CAPSULE", "status": "SKIPPED"
+    },
+    "record": {
+      "id": 76, "doseOccurrenceId": 51, "status": "SKIPPED", "occurredAt": null,
+      "recordedAt": "2026-11-02T08:00:00Z", "note": "Zgłoszenie demonstracyjne"
+    }
+  }
+]

@@ -60,7 +60,7 @@ internal class DemoSession(
     )
 
     private val lock = Mutex()
-    private val routes = DemoRoutes(empty = scenario == MockScenario.EMPTY)
+    private val routes = DemoRoutes(clock, empty = scenario == MockScenario.EMPTY)
     private val accounts = mutableMapOf(demoEmail to seedAccount())
     private var active: DemoCredential? = null
     private var seedPreferencesLoaded = false
@@ -127,6 +127,7 @@ internal class DemoSession(
         account: DemoAccount,
     ): HttpResponseData = when ("${request.method.value} ${request.url.encodedPath}") {
         "GET /api/users/me" -> respondJson(account.profile)
+        "GET /api/user-organizers/me" -> respondJson(routes.assignedOrganizers(account.profile.id))
         "PATCH /api/users/me" -> updateDisplayName(request, account)
         "GET /api/users/me/preferences" -> respondJson(readPreferences(account))
         "PUT /api/users/me/preferences" -> savePreferences(request, account)

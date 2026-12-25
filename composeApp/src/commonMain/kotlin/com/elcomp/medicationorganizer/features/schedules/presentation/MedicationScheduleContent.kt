@@ -1,6 +1,8 @@
 package com.elcomp.medicationorganizer.features.schedules.presentation
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -11,9 +13,11 @@ import com.elcomp.medicationorganizer.core.demo.*
 import com.elcomp.medicationorganizer.core.network.ApiError
 import com.elcomp.medicationorganizer.core.network.ApiException
 import com.elcomp.medicationorganizer.core.ui.*
+import com.elcomp.medicationorganizer.core.time.currentLocalDate
 import com.elcomp.medicationorganizer.core.time.shiftDate
 import com.elcomp.medicationorganizer.features.organizers.data.UserOrganizer
 import com.elcomp.medicationorganizer.features.organizers.data.dto.OrganizerModelDetails
+import com.elcomp.medicationorganizer.features.schedules.domain.ScheduleDateRange
 import com.elcomp.medicationorganizer.resources.*
 import org.jetbrains.compose.resources.stringResource
 
@@ -38,7 +42,10 @@ internal fun MedicationScheduleContent(
     LoadContent(demo, medicationId, load = { demo.medication(medicationId) to demo.optionalSchedule(medicationId) }) { (medication, schedule) ->
         val active = organizers.filter { it.active }
         if (active.isEmpty()) {
-            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
                 AppEmptyState(stringResource(Res.string.schedule_no_organizer_title), stringResource(Res.string.schedule_no_organizer_message))
                 AppActionButton(stringResource(Res.string.medication_back), onBack)
             }
@@ -49,9 +56,21 @@ internal fun MedicationScheduleContent(
                     ?: active.first().id)
             }
             var expanded by remember { mutableStateOf(false) }
-            Column(Modifier.fillMaxSize()) {
-                Text(medication.name, Modifier.padding(horizontal = 24.dp, vertical = 8.dp), style = MaterialTheme.typography.titleLarge)
-                Box(Modifier.padding(horizontal = 24.dp)) {
+            val initial = remember(schedule, medicationId) {
+                schedule?.let { ReplaceSchedule(it.validFrom, it.days, it.times, it.validUntil) }
+                    ?: ReplaceSchedule(medication.startDate, emptySet(), listOf(ScheduleTime("")), medication.endDate)
+            }
+            ScheduleEditor(
+                medicationId, initial, isSaving = busy,
+                medicationDates = ScheduleDateRange.from(medication.startDate, medication.endDate),
+                onSave = { id, request ->
+                    val payload = request.copy(userOrganizerId = organizerId)
+                    mutate { demo.replaceSchedule(id, payload) }
+                },
+                onSaved = onSaved, onCancel = onBack,
+            ) {
+                Text(medication.name, style = MaterialTheme.typography.titleLarge)
+                Box {
                     OutlinedButton({ expanded = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("schedule-organizer")) {
                         Text(stringResource(Res.string.schedule_organizer, organizerNames[organizerId] ?: stringResource(Res.string.navigation_organizer)))
                     }
@@ -65,20 +84,6 @@ internal fun MedicationScheduleContent(
                         }
                     }
                 }
-                Box(Modifier.weight(1f)) {
-                    val initial = remember(schedule, medicationId) {
-                        schedule?.let { ReplaceSchedule(it.validFrom, it.days, it.times, it.validUntil) }
-                            ?: ReplaceSchedule(medication.startDate, emptySet(), listOf(ScheduleTime("")), medication.endDate)
-                    }
-                    ScheduleEditor(
-                        medicationId, initial, isSaving = busy,
-                        onSave = { id, request ->
-                            val payload = request.copy(userOrganizerId = organizerId)
-                            mutate { demo.replaceSchedule(id, payload) }
-                        },
-                        onSaved = onSaved, onCancel = onBack,
-                    )
-                }
             }
         }
     }
@@ -86,6 +91,7 @@ internal fun MedicationScheduleContent(
 
 private data class Preview(
     val schedule: MedicationSchedule?,
+    val from: String,
     val doses: List<DoseOccurrence> = emptyList(),
     val model: OrganizerModelDetails? = null,
     val unavailableOrganizer: Boolean = false,
@@ -99,16 +105,18 @@ internal fun MedicationSchedulePreview(
     organizerNames: Map<Long, String>,
     revision: Int,
 ) {
+    val today = currentLocalDate()
     Column(Modifier.fillMaxWidth().testTag("schedule-preview"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(Res.string.schedule_preview_title), style = MaterialTheme.typography.titleLarge)
-        LoadContent(demo, medicationId, revision, organizers, load = {
+        LoadContent(demo, medicationId, revision, organizers, today, load = {
             val schedule = demo.optionalSchedule(medicationId)
+            val from = maxOf(schedule?.validFrom ?: today, today)
             val assignment = organizers.firstOrNull { it.id == schedule?.userOrganizerId }
             when {
-                schedule == null -> Preview(null)
-                assignment == null || !assignment.active -> Preview(schedule, unavailableOrganizer = true)
-                else -> Preview(schedule,
-                    demo.weeklyPlan(schedule.validFrom, assignment.id).filter { it.medicationId == medicationId },
+                schedule == null -> Preview(null, from)
+                assignment == null || !assignment.active -> Preview(schedule, from, unavailableOrganizer = true)
+                else -> Preview(schedule, from,
+                    demo.weeklyPlan(from, assignment.id).filter { it.medicationId == medicationId },
                     demo.organizerModel(assignment.organizerModelId))
             }
         }) { preview ->
@@ -118,7 +126,7 @@ internal fun MedicationSchedulePreview(
                 preview.unavailableOrganizer -> Text(stringResource(Res.string.schedule_organizer_unavailable))
                 else -> {
                     Text(stringResource(Res.string.schedule_organizer, organizerNames[schedule.userOrganizerId] ?: stringResource(Res.string.navigation_organizer)))
-                    Text(stringResource(Res.string.schedule_preview_range, schedule.validFrom, shiftDate(schedule.validFrom, 6)))
+                    Text(stringResource(Res.string.schedule_preview_range, preview.from, shiftDate(preview.from, 6)))
                     if (preview.doses.isEmpty()) Text(stringResource(Res.string.schedule_preview_empty))
                     preview.doses.forEach { dose ->
                         OutlinedCard(Modifier.fillMaxWidth().testTag("schedule-preview-dose-${dose.id}")) {

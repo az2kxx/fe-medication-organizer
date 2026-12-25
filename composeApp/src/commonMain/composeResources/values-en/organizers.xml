@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="organizer_choose_model">Choose organizer model</string>
     <string name="organizer_add">Add organizer</string>
     <string name="organizer_catalog_title">Add organizer</string>
     <string name="organizer_scan_intro">Point the camera at the QR code on the organizer or its packaging.</string>

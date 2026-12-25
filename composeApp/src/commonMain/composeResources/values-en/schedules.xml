@@ -28,6 +28,7 @@
     <string name="schedule_valid_from">Start (YYYY-MM-DD)</string>
     <string name="schedule_valid_until">End — optional (YYYY-MM-DD)</string>
     <string name="schedule_required">Complete this field.</string>
+    <string name="schedule_outside_medication_dates">The schedule falls outside the medication date range. No doses from this schedule will appear in the plan.</string>
     <string name="schedule_invalid_date">Enter a valid date in YYYY-MM-DD format.</string>
     <string name="schedule_end_before_start">The end date cannot be earlier than the start date.</string>
     <string name="schedule_invalid_time">Enter a time as HH:MM (00:00–23:59).</string>
