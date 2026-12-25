@@ -3,6 +3,7 @@ package com.elcomp.medicationorganizer.features.organizers.presentation
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -25,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -44,7 +46,10 @@ import com.elcomp.medicationorganizer.features.organizers.data.OrganizerCatalogR
 import com.elcomp.medicationorganizer.features.organizers.data.dto.CompartmentDefinitionResponse
 import com.elcomp.medicationorganizer.features.organizers.data.dto.OrganizerModelDetails
 import com.elcomp.medicationorganizer.features.organizers.data.dto.OrganizerModelSummary
+import com.elcomp.medicationorganizer.features.organizers.domain.QrScanDecision
+import com.elcomp.medicationorganizer.features.organizers.domain.QrScanSession
 import com.elcomp.medicationorganizer.features.organizers.domain.layoutRows
+import com.elcomp.medicationorganizer.features.organizers.domain.normalizeQrValue
 import com.elcomp.medicationorganizer.resources.*
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -56,7 +61,8 @@ private sealed interface LoadState<out T> {
 }
 
 /**
- * Catalog → model details → confirmation. [onAssign] saves the named assignment. While it is null the
+ * QR scan (or manual catalog) → model details → confirmation. Scanning is the main path; the catalog is the
+ * fallback when the code cannot be read. [onAssign] saves the named assignment. While it is null the
  * confirmation step explains that saving is not available yet.
  */
 @OptIn(ExperimentalComposeUiApi::class)
@@ -66,53 +72,171 @@ internal fun OrganizerCatalogFlow(
     assignmentBusy: Boolean = false,
     onAssign: (suspend (OrganizerModelDetails, String?) -> Unit)? = null,
 ) {
+    var manual by rememberSaveable { mutableStateOf(false) }
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
     var confirming by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf<String?>(null) }
 
-    fun backToCatalog() {
+    /** Returns to the step the model was found in: the catalog or a fresh scan. */
+    fun backToSource() {
         confirming = false
         selectedId = null
     }
 
-    BackHandler(enabled = selectedId != null) {
-        if (confirming) confirming = false else backToCatalog()
+    BackHandler(enabled = selectedId != null || manual) {
+        when {
+            confirming -> confirming = false
+            selectedId != null -> backToSource()
+            else -> manual = false
+        }
     }
 
-    when (val id = selectedId) {
-        null -> CatalogStep(
-            repository = repository,
-            query = query,
-            onSearch = { query = it },
-            onOpen = { selectedId = it },
-        )
-        else -> ModelStep(
+    val id = selectedId
+    when {
+        id != null -> ModelStep(
             repository = repository,
             modelId = id,
             confirming = confirming,
+            backLabel = if (manual) Res.string.organizer_back_catalog else Res.string.organizer_scan_again,
             onSelect = { confirming = true },
-            onBack = ::backToCatalog,
+            onBack = ::backToSource,
             assignmentBusy = assignmentBusy,
             onAssign = onAssign,
+        )
+        manual -> CatalogStep(
+            load = { code -> if (code == null) repository.models() else repository.findByProductCode(code) },
+            query = query,
+            onSearch = { query = it },
+            onOpen = { selectedId = it.id },
+        )
+        else -> ScanStep(
+            lookup = { repository.findByQrCode(it).singleOrNull() },
+            onFound = { selectedId = it.id },
+            onManual = { manual = true },
         )
     }
 }
 
+private sealed interface ScanState {
+    data object Scanning : ScanState
+    data class LookingUp(val code: String) : ScanState
+    data object NotRecognized : ScanState
+    data class LookupFailed(val code: String) : ScanState
+    data object PermissionDenied : ScanState
+    data object CameraUnavailable : ScanState
+}
+
 @Composable
-private fun CatalogStep(
-    repository: OrganizerCatalogRepository,
+internal fun ScanStep(
+    lookup: suspend (String) -> OrganizerModelSummary?,
+    onFound: (OrganizerModelSummary) -> Unit,
+    onManual: () -> Unit,
+) {
+    val session = remember { QrScanSession() }
+    var state by remember { mutableStateOf<ScanState>(ScanState.Scanning) }
+
+    fun scanAgain() {
+        session.restart()
+        state = ScanState.Scanning
+    }
+
+    val lookupCode = (state as? ScanState.LookingUp)?.code
+    LaunchedEffect(lookupCode) {
+        if (lookupCode == null) return@LaunchedEffect
+        val model = try {
+            lookup(lookupCode)
+        } catch (_: ApiException) {
+            state = ScanState.LookupFailed(lookupCode)
+            return@LaunchedEffect
+        }
+        if (model == null) state = ScanState.NotRecognized else onFound(model)
+    }
+
+    Text(
+        stringResource(Res.string.organizer_scan_intro),
+        modifier = Modifier.revealOnEnter().testTag("organizer-scan-intro"),
+        style = MaterialTheme.typography.bodyLarge,
+    )
+    when (val current = state) {
+        ScanState.Scanning, is ScanState.LookingUp -> {
+            PlatformQrScanner(
+                onEvent = { event ->
+                    when (event) {
+                        is QrScanEvent.Detected -> when (val decision = session.accept(event.value)) {
+                            is QrScanDecision.Lookup -> state = ScanState.LookingUp(decision.code)
+                            QrScanDecision.Invalid -> state = ScanState.NotRecognized
+                            QrScanDecision.Ignore -> Unit
+                        }
+                        QrScanEvent.PermissionDenied -> state = ScanState.PermissionDenied
+                        QrScanEvent.CameraUnavailable -> state = ScanState.CameraUnavailable
+                    }
+                },
+                contentDescription = stringResource(Res.string.organizer_scan_preview),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+                    .clip(MaterialTheme.shapes.large)
+                    .testTag("organizer-scanner"),
+            )
+            if (current is ScanState.LookingUp) {
+                AppLoadingState(message = stringResource(Res.string.organizer_scan_looking_up))
+            }
+        }
+        ScanState.NotRecognized -> {
+            AppEmptyState(
+                title = stringResource(Res.string.organizer_scan_not_recognized_title),
+                message = stringResource(Res.string.organizer_scan_not_recognized_message),
+                modifier = Modifier.testTag("organizer-scan-not-recognized"),
+            )
+            AppActionButton(
+                text = stringResource(Res.string.organizer_scan_again),
+                onClick = ::scanAgain,
+                modifier = Modifier.fillMaxWidth().testTag("organizer-scan-again"),
+            )
+        }
+        is ScanState.LookupFailed -> AppErrorState(
+            message = stringResource(Res.string.organizer_scan_failed),
+            onRetry = { state = ScanState.LookingUp(current.code) },
+            modifier = Modifier.testTag("organizer-scan-failed"),
+        )
+        ScanState.PermissionDenied -> {
+            // Access granted in the system settings resumes scanning when the user returns to this screen.
+            OnCameraAccessGranted(::scanAgain)
+            AppEmptyState(
+                title = stringResource(Res.string.organizer_scan_permission_title),
+                message = stringResource(Res.string.organizer_scan_permission_message),
+                modifier = Modifier.testTag("organizer-scan-permission"),
+            )
+            AppActionButton(
+                text = stringResource(Res.string.organizer_scan_permission_retry),
+                onClick = ::scanAgain,
+                modifier = Modifier.fillMaxWidth().testTag("organizer-scan-permission-retry"),
+            )
+        }
+        ScanState.CameraUnavailable -> AppEmptyState(
+            title = stringResource(Res.string.organizer_scan_unavailable_title),
+            message = stringResource(Res.string.organizer_scan_unavailable_message),
+            modifier = Modifier.testTag("organizer-scan-unavailable"),
+        )
+    }
+    SecondaryButton(Res.string.organizer_choose_manually, "organizer-choose-manually", onClick = onManual)
+}
+
+@Composable
+internal fun CatalogStep(
+    load: suspend (String?) -> List<OrganizerModelSummary>,
     query: String?,
     onSearch: (String?) -> Unit,
-    onOpen: (Long) -> Unit,
+    onOpen: (OrganizerModelSummary) -> Unit,
 ) {
     var code by rememberSaveable { mutableStateOf(query.orEmpty()) }
-    var codeMissing by remember { mutableStateOf(false) }
+    var codeError by remember { mutableStateOf<StringResource?>(null) }
     var retry by remember { mutableIntStateOf(0) }
-    var state by remember { mutableStateOf<LoadState<List<OrganizerModelSummary>>>(LoadState.Loading) }
+    var state by remember(query) { mutableStateOf<LoadState<List<OrganizerModelSummary>>>(LoadState.Loading) }
     LaunchedEffect(query, retry) {
         state = LoadState.Loading
         state = try {
-            LoadState.Ready(if (query == null) repository.models() else repository.findByProductCode(query))
+            LoadState.Ready(load(query))
         } catch (_: ApiException) {
             LoadState.Failed
         }
@@ -127,28 +251,35 @@ private fun CatalogStep(
         value = code,
         onValueChange = {
             code = it
-            codeMissing = false
+            codeError = null
         },
         label = stringResource(Res.string.organizer_catalog_code_label),
-        errorMessage = if (codeMissing) stringResource(Res.string.organizer_catalog_code_required) else null,
+        errorMessage = codeError?.let { stringResource(it) },
         modifier = Modifier.testTag("organizer-code"),
     )
     AppActionButton(
         text = stringResource(Res.string.organizer_catalog_search),
         onClick = {
-            val trimmed = code.trim()
-            if (trimmed.isEmpty()) codeMissing = true else onSearch(trimmed)
+            val trimmed = normalizeQrValue(code)
+            when {
+                code.isBlank() -> codeError = Res.string.organizer_catalog_code_required
+                trimmed == null -> codeError = Res.string.organizer_code_invalid
+                query == trimmed -> retry++
+                else -> onSearch(trimmed)
+            }
         },
         modifier = Modifier.fillMaxWidth().testTag("organizer-search"),
     )
     if (query != null) {
         SecondaryButton(Res.string.organizer_catalog_show_all, "organizer-show-all") {
             code = ""
-            codeMissing = false
+            codeError = null
             onSearch(null)
         }
     }
 
+    // Hide the previous match as soon as the user edits its code.
+    if (query != null && code.trim() != query) return
     when (val current = state) {
         LoadState.Loading -> AppLoadingState()
         LoadState.Failed -> AppErrorState(
@@ -173,7 +304,7 @@ private fun CatalogStep(
                         style = MaterialTheme.typography.titleMedium,
                     )
                 }
-                current.value.forEach { model -> ModelCard(model) { onOpen(model.id) } }
+                current.value.forEach { model -> ModelCard(model) { onOpen(model) } }
             }
         }
     }
@@ -196,6 +327,7 @@ private fun ModelStep(
     repository: OrganizerCatalogRepository,
     modelId: Long,
     confirming: Boolean,
+    backLabel: StringResource,
     onSelect: () -> Unit,
     onBack: () -> Unit,
     assignmentBusy: Boolean,
@@ -225,9 +357,9 @@ private fun ModelStep(
         }
     }
     SecondaryButton(
-        if (confirming) Res.string.organizer_change_model else Res.string.organizer_back_catalog,
+        if (confirming) Res.string.organizer_change_model else backLabel,
         "organizer-back-catalog",
-        onBack,
+        onClick = onBack,
     )
 }
 
@@ -403,7 +535,7 @@ private fun CompartmentCell(compartment: CompartmentDefinitionResponse, rowDay: 
  * Scrolls the step's heading into view when the step is first shown.
  */
 @Composable
-private fun Modifier.revealOnEnter(): Modifier {
+internal fun Modifier.revealOnEnter(): Modifier {
     val requester = remember { BringIntoViewRequester() }
     LaunchedEffect(requester) { requester.bringIntoView() }
     return bringIntoViewRequester(requester)
@@ -427,9 +559,10 @@ private fun InactiveNote() {
 }
 
 @Composable
-private fun SecondaryButton(text: StringResource, tag: String, onClick: () -> Unit) {
+internal fun SecondaryButton(text: StringResource, tag: String, enabled: Boolean = true, onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
+        enabled = enabled,
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(tag),
     ) {
         Text(stringResource(text), style = MaterialTheme.typography.titleMedium)

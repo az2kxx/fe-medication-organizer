@@ -1,5 +1,8 @@
 package com.elcomp.medicationorganizer
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.lifecycle.Lifecycle
 import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.text.AnnotatedString
@@ -32,6 +35,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowActivity
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -295,7 +300,7 @@ class MainActivityTest {
     fun organizerCatalogSearchesByCodeShowsLayoutAndBlocksInactiveModel() {
         startFromWelcome()
         composeRule.onNodeWithTag("tab-organizer").performClick()
-        composeRule.onNodeWithTag("organizer-open-catalog").performScrollTo().performClick()
+        openManualCatalog()
         assertEventuallyDisplayed(hasTestTag("screen-organizer-catalog"))
         waitForNode(hasTestTag("organizer-model-4"))
 
@@ -338,7 +343,65 @@ class MainActivityTest {
         pressSystemBack()
         waitForNode(hasTestTag("organizer-model-4"))
         pressSystemBack()
+        waitForNode(hasTestTag("organizer-scan-intro"))
+        pressSystemBack()
         composeRule.onNodeWithTag("screen-organizer").assertIsDisplayed()
+    }
+
+    @Test
+    fun addOrganizerWithoutCameraExplainsAndFallsBackToManualSelection() {
+        shadowOf(composeRule.activity.packageManager).setSystemFeature(PackageManager.FEATURE_CAMERA_ANY, false)
+        openAddOrganizer()
+        waitForNode(hasTestTag("organizer-scan-unavailable"))
+        composeRule.onNodeWithText("Aparat jest niedostępny").assertExists()
+
+        composeRule.onNodeWithTag("organizer-choose-manually").performScrollTo().performClick()
+        waitForNode(hasTestTag("organizer-model-1"))
+        pressSystemBack()
+        waitForNode(hasTestTag("organizer-scan-intro"))
+        pressSystemBack()
+        composeRule.onNodeWithTag("screen-organizer").assertIsDisplayed()
+    }
+
+    @Test
+    fun deniedCameraPermissionExplainsAndKeepsManualSelection() {
+        shadowOf(composeRule.activity.packageManager).setSystemFeature(PackageManager.FEATURE_CAMERA_ANY, true)
+        openAddOrganizer()
+        denyCameraRequest()
+
+        composeRule.onNodeWithText("Brak dostępu do aparatu").assertExists()
+        composeRule.onNodeWithTag("organizer-choose-manually").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun cameraAccessGrantedInSettingsResumesScanningOnReturn() {
+        shadowOf(composeRule.activity.packageManager).setSystemFeature(PackageManager.FEATURE_CAMERA_ANY, true)
+        openAddOrganizer()
+        denyCameraRequest()
+
+        // The user leaves for the system settings, enables the camera and comes back to the same screen.
+        composeRule.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
+        shadowOf(composeRule.activity.application).grantPermissions(Manifest.permission.CAMERA)
+        composeRule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+
+        // Robolectric has neither a camera nor ML Kit, so the scanner falls through to its "camera unavailable" state.
+        waitForNode(hasTestTag("organizer-scan-unavailable"))
+        composeRule.onNodeWithTag("organizer-scan-permission").assertDoesNotExist()
+    }
+
+    @Test
+    fun retryAfterDeniedCameraAccessAsksForThePermissionAgain() {
+        shadowOf(composeRule.activity.packageManager).setSystemFeature(PackageManager.FEATURE_CAMERA_ANY, true)
+        openAddOrganizer()
+        val first = denyCameraRequest()
+
+        composeRule.onNodeWithTag("organizer-scan-permission-retry").performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            shadowOf(composeRule.activity).lastRequestedPermission !== first
+        }
+        val second = shadowOf(composeRule.activity).lastRequestedPermission
+        assertEquals(listOf(Manifest.permission.CAMERA), second.requestedPermissions.toList())
+        composeRule.onNodeWithTag("organizer-choose-manually").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -346,7 +409,7 @@ class MainActivityTest {
     fun organizerCatalogStepsOpenWithTheirHeadingVisibleWithLargeText() {
         startFromWelcome()
         composeRule.onNodeWithTag("tab-organizer").performClick()
-        composeRule.onNodeWithTag("organizer-open-catalog").performScrollTo().performClick()
+        openManualCatalog()
         waitForNode(hasTestTag("organizer-model-4"))
         composeRule.onNodeWithTag("organizer-model-2").performScrollTo().performClick()
 
@@ -368,7 +431,7 @@ class MainActivityTest {
     fun organizerCatalogUsesEnglishDayAndTimeNames() {
         startFromWelcome()
         composeRule.onNodeWithTag("tab-organizer").performClick()
-        composeRule.onNodeWithTag("organizer-open-catalog").performScrollTo().performClick()
+        openManualCatalog()
         waitForNode(hasTestTag("organizer-model-3"))
         composeRule.onNodeWithTag("organizer-model-3").performScrollTo().performClick()
         waitForNode(hasTestTag("organizer-details"))
@@ -414,7 +477,7 @@ class MainActivityTest {
     fun organizerAssignmentCanBeNamedRenamedDeactivatedAndRemoved() {
         startFromWelcome()
         composeRule.onNodeWithTag("tab-organizer").performClick()
-        composeRule.onNodeWithTag("organizer-open-catalog").performScrollTo().performClick()
+        openManualCatalog()
         waitForNode(hasTestTag("organizer-model-3"))
         composeRule.onNodeWithTag("organizer-model-3").performScrollTo().performClick()
         waitForNode(hasTestTag("organizer-select"))
@@ -598,6 +661,38 @@ class MainActivityTest {
         waitForNode(hasTestTag("assignment-edit-$id"))
         composeRule.onNodeWithTag("assignment-edit-$id").performScrollTo().performClick()
         assertEventuallyDisplayed(hasTestTag("screen-organizer-assignment"))
+    }
+
+    private fun openAddOrganizer() {
+        startFromWelcome()
+        composeRule.onNodeWithTag("tab-organizer").performClick()
+        composeRule.onNodeWithTag("organizer-add").performScrollTo().performClick()
+        waitForNode(hasTestTag("organizer-scan-intro"))
+    }
+
+    /** Answers the scanner's camera request with a denial and waits for the explanation. */
+    private fun denyCameraRequest(): ShadowActivity.PermissionsRequest {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            shadowOf(composeRule.activity).lastRequestedPermission != null
+        }
+        val request = shadowOf(composeRule.activity).lastRequestedPermission
+        assertEquals(listOf(Manifest.permission.CAMERA), request.requestedPermissions.toList())
+        composeRule.runOnIdle {
+            composeRule.activity.onRequestPermissionsResult(
+                request.requestCode,
+                request.requestedPermissions,
+                intArrayOf(PackageManager.PERMISSION_DENIED),
+            )
+        }
+        waitForNode(hasTestTag("organizer-scan-permission"))
+        return request
+    }
+
+    /** The manual choice is offered in every scanner state, with or without a camera. */
+    private fun openManualCatalog() {
+        composeRule.onNodeWithTag("organizer-add").performScrollTo().performClick()
+        waitForNode(hasTestTag("organizer-choose-manually"))
+        composeRule.onNodeWithTag("organizer-choose-manually").performScrollTo().performClick()
     }
 
     private fun pressSystemBack() {
