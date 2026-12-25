@@ -1,8 +1,16 @@
 package com.elcomp.medicationorganizer
 
 import androidx.activity.compose.setContent
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -11,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.dp
 import com.elcomp.medicationorganizer.app.App
 import com.elcomp.medicationorganizer.core.demo.DEMO_DATE
 import com.elcomp.medicationorganizer.core.demo.DemoRepository
@@ -88,11 +97,12 @@ class IntakeHistoryFlowTest {
 
         editRange("2026-02-30", "2026-03-01")
         click("history-apply")
-        waitFor(hasTestTag("history-range-error") and hasText("datę początkową", substring = true))
+        val announcement = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+        waitFor(announcement and hasText("datę początkową", substring = true))
 
         replace("history-from", "2026-03-02")
         click("history-apply")
-        waitFor(hasTestTag("history-range-error") and hasText("wcześniejsza", substring = true))
+        waitFor(announcement and hasText("wcześniejsza", substring = true))
         composeRule.onNodeWithText("Anuluj").performScrollTo().performClick()
         waitFor(hasTestTag("history-dose-${dose.id}"))
         node("history-range").assert(hasText(DEMO_DATE, substring = true))
@@ -102,6 +112,35 @@ class IntakeHistoryFlowTest {
         waitFor(hasTestTag("history-empty"))
         node("history-range").assert(hasText("2026-03-01", substring = true))
         node("history-dose-${dose.id}").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "pl-rPL-w320dp-h470dp", fontScale = 2f)
+    fun invalidDatesExposeOnlyTheRelevantFieldErrorAndAllowCorrectionAtLargeText() = withDemo {
+        openHistory()
+        composeRule.onNodeWithTag("tab-history")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+            .assert(hasText("Historia")).assertIsSelected().assertHasClickAction()
+            .assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+        node("history-range").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        editRange("2026-02-30", "2026-02-31")
+        click("history-apply")
+        val from = SemanticsMatcher.expectValue(
+            SemanticsProperties.Error, "Wpisz istniejącą datę początkową w formacie RRRR-MM-DD.",
+        )
+        val to = SemanticsMatcher.expectValue(
+            SemanticsProperties.Error, "Wpisz istniejącą datę końcową w formacie RRRR-MM-DD.",
+        )
+        val valid = SemanticsMatcher.keyNotDefined(SemanticsProperties.Error)
+        composeRule.onNodeWithTag("history-from").performScrollTo().assertIsDisplayed().assert(from)
+        replace("history-from", DEMO_DATE)
+        composeRule.onNodeWithTag("history-from").assert(valid)
+        composeRule.onNodeWithTag("history-to").performScrollTo().assertIsDisplayed().assert(to)
+        replace("history-to", DEMO_DATE)
+        composeRule.onNodeWithTag("history-to").assert(valid)
+        composeRule.onNodeWithTag("history-apply").performScrollTo().assertIsDisplayed()
+            .assert(hasText("Pokaż historię")).assertHeightIsAtLeast(48.dp).assertHasClickAction().performClick()
+        waitFor(hasTestTag("history-range") and hasText(DEMO_DATE, substring = true))
     }
 
     @Test

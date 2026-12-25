@@ -20,9 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.elcomp.medicationorganizer.core.demo.DEMO_DATE
@@ -108,7 +106,11 @@ private fun HistoryRangeEditor(
     val error = if (submitted) rangeError(start.trim(), end.trim()) else null
     val focus = LocalFocusManager.current
 
-    Text(stringResource(Res.string.history_choose_range), style = MaterialTheme.typography.titleMedium)
+    Text(
+        stringResource(Res.string.history_choose_range),
+        modifier = Modifier.semantics { heading() },
+        style = MaterialTheme.typography.titleMedium,
+    )
     TextButton(
         onClick = {
             val today = currentLocalDate()
@@ -117,15 +119,16 @@ private fun HistoryRangeEditor(
         },
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("history-recent"),
     ) { Text(stringResource(Res.string.history_recent)) }
-    AppTextField(start, { start = it }, stringResource(Res.string.history_from), Modifier.testTag("history-from"))
-    AppTextField(end, { end = it }, stringResource(Res.string.history_to), Modifier.testTag("history-to"))
-    if (error != null) {
-        Text(
-            stringResource(error, DOSE_HISTORY_MAX_DAYS),
-            Modifier.testTag("history-range-error").semantics { liveRegion = LiveRegionMode.Polite },
-            color = MaterialTheme.colorScheme.error,
-        )
-    }
+    val message = error?.let { stringResource(it, DOSE_HISTORY_MAX_DAYS) }
+    val invalidStart = error == Res.string.history_invalid_from
+    AppTextField(
+        start, { start = it }, stringResource(Res.string.history_from), Modifier.testTag("history-from"),
+        errorMessage = if (invalidStart) message else null,
+    )
+    AppTextField(
+        end, { end = it }, stringResource(Res.string.history_to), Modifier.testTag("history-to"),
+        errorMessage = if (invalidStart) null else message,
+    )
     AppActionButton(
         stringResource(Res.string.history_apply),
         onClick = {

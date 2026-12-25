@@ -9,6 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -18,6 +19,37 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
 
 class DemoWorkflowTest {
+    @Test
+    fun preparationUsesTheClockForEachCheckAndCompletion() = runBlocking<Unit> {
+        var now = Instant.parse("2026-12-20T23:59:30Z")
+        val clock = object : Clock {
+            override fun now() = now
+        }
+        val services = AppServices.create(ApiSettings.Mock(MockScenario.EMPTY), sessionStore = null, clock = clock)
+        try {
+            services.signInWithDemoAccount()
+            val demo = assertNotNull(services.demo)
+            val session = demo.startPreparation(StartPreparation(DEMO_DATE, DEMO_DATE))
+            val first = session.compartments.first().compartmentDefinitionId
+            val empty = UpdateCompartment(CompartmentStatus.INTENTIONALLY_EMPTY)
+            assertEquals(now, demo.markCompartment(session.id, first, empty).checkedAt)
+            val undo = UpdateCompartment(CompartmentStatus.UNCHECKED)
+            assertNull(demo.markCompartment(session.id, first, undo).checkedAt)
+
+            val checkedAt = Instant.parse("2026-12-20T23:59:55Z")
+            now = checkedAt
+            for (slot in session.compartments) {
+                demo.markCompartment(session.id, slot.compartmentDefinitionId, empty)
+            }
+            now = Instant.parse("2026-12-21T00:00:10Z")
+            val ready = demo.completePreparation(session.id)
+            assertEquals(now, ready.completedAt)
+            assertTrue(ready.compartments.all { it.checkedAt == checkedAt })
+        } finally {
+            services.close()
+        }
+    }
+
     @Test
     fun newIntakeRecordsKeepEventTimesAndUseTheClockAtEachSave() = runBlocking<Unit> {
         var now = Instant.parse("2026-11-27T09:00:00Z")
