@@ -65,3 +65,15 @@ kotlin {
 compose.resources {
     packageOfResClass = "com.elcomp.medicationorganizer.resources"
 }
+
+// This test writes to a disposable Spring/MySQL instance. Never reuse its result.
+val liveAccountSmoke = providers.gradleProperty("fe21LiveSmoke").orNull == "true"
+tasks.withType<Test>().configureEach {
+    val smoke = "com.elcomp.medicationorganizer.core.session.LiveAccountSmokeTest"
+    if (liveAccountSmoke) {
+        systemProperty("fe21LiveSmoke", "true")
+        doNotTrackState("The local backend and database are external to Gradle")
+    } else {
+        filter.excludeTestsMatching(smoke)
+    }
+}

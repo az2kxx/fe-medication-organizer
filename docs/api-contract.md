@@ -77,9 +77,9 @@ Fixture testowe korzystają z fikcyjnych danych. Ścieżki prowadzą do JSON uż
 
 ### Błędy
 
-Przy próbie rejestracji zajętego adresu e-mail serwis zgłasza `409 Conflict`. Odpowiedź na błędne logowanie i szczegóły walidacji wymagają weryfikacji. [Sprawdzenie adresu e-mail](https://github.com/Matt1479/medication-organizer/blob/47f51ad367d9847508a0b079a03aa52bd8fc813a/src/main/java/com/matt1479/medicationorganizer/users/UserService.java#L26-L33)
+Na [backendzie `0ae3165`](https://github.com/Matt1479/medication-organizer/commit/0ae3165580b2dd3a3ccd25b50b27422090689a36) potwierdziliśmy z MySQL, że rejestracja ze zbyt krótkim hasłem zwraca `400`, zajęty e-mail `409`, a logowanie z błędnym hasłem `401`. Odczyt `GET /api/preferences/me` bez tokenu lub z nieważnym tokenem zwraca `401`. Po takim odrzuceniu tokenu klient kończy sesję. [Testy LIVE](../README.md#test-kont-i-preferencji-live-fe-21)
 
-Robocze fixture błędów używają pól `timestamp`, `status`, `error`, `message` i `path` z `ErrorResponse` na gałęzi backendu `feat/exceptions`. Format pozostaje propozycją do czasu scalenia i weryfikacji odpowiedzi. [ErrorResponse](https://github.com/Matt1479/medication-organizer/blob/feat/exceptions/src/main/java/com/matt1479/medicationorganizer/exceptions/dto/ErrorResponse.java)
+W tych scenariuszach oraz przy braku preferencji (`404`) odpowiedź zawiera pola `timestamp`, `status`, `error`, `message` i `path` zgodne z [ErrorResponse](https://github.com/Matt1479/medication-organizer/blob/0ae3165580b2dd3a3ccd25b50b27422090689a36/src/main/java/com/matt1479/medicationorganizer/exceptions/dto/ErrorResponse.java). Poniższe przykłady dotyczą roboczych tras MOCK. Treść komunikatów i ścieżki dla tych tras czekają na weryfikację.
 
 | Status | Roboczy przykład odpowiedzi |
 | --- | --- |
