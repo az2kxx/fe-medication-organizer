@@ -151,6 +151,18 @@ Test sprawdza rejestrację, logowanie i odpowiedź `401` przy odczycie bez JWT. 
 
 Test ustawia pierwszą kasetkę jako domyślną, przenosi wybór na drugą i na końcu go czyści. Po każdym kroku odczytuje `GET /api/user-organizers/me` i sprawdza stan obu przypisań. Wynik `OK` oznacza, że cały scenariusz przeszedł. [Sprawdzona wersja backendu `0ae3165`](https://github.com/Matt1479/medication-organizer/commit/0ae3165580b2dd3a3ccd25b50b27422090689a36)
 
+## Test kont i preferencji LIVE (FE-21)
+
+Uruchom backend z osobną testową bazą jak wyżej. Test używa klienta Kotlin z aplikacji i łączy się wyłącznie z `http://127.0.0.1:8080`. Wymaga [środowiska Android](#android). Można go uruchomić na pustej bazie, niezależnie od testu kasetek. Pełny przebieg zostawia w niej trzy fikcyjne konta z preferencjami.
+
+```sh
+./gradlew :composeApp:testAndroidHostTest -Pfe21LiveSmoke=true --tests '*LiveAccountSmokeTest'
+```
+
+Dwa testy sprawdzają obsługę błędów rejestracji i logowania, zakończenie sesji po `401`, pierwszą konfigurację, rozdzielenie kont i odczyt ustawień po ponownym logowaniu. Gdy drugi klient zwiększy tekst do 300%, zapis samego trybu uproszczonego z pierwszego klienta powinien zachować tę skalę.
+
+Bez flagi Gradle pomija te testy. Z flagą uruchamia je ponownie nawet przy niezmienionym kodzie. Nie zapisuj flagi w `gradle.properties`. Testy obejmują warstwę danych, a obsługę Keychain sprawdzisz [na iOS](#ios).
+
 ## Praca nad zadaniami
 
 Utwórz osobną gałąź z aktualnego `origin/codex/mvp-frontend` dla każdego issue i wybierz `codex/mvp-frontend` jako bazę PR. W PR opisz efekt, wykonane sprawdzenia i zależności. GitHub Actions buduje APK, uruchamia testy Androida i kompiluje aplikację na symulator iOS dla PR oraz po pushu na gałąź integracyjną.
