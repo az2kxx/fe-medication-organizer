@@ -1,0 +1,8 @@
+{
+  "userOrganizerId": 2,
+  "name": "Test A",
+  "doseAmount": 0.25,
+  "doseUnit": "ML",
+  "form": "LIQUID",
+  "startDate": "2026-12-23"
+}

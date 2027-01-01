@@ -1,6 +1,7 @@
 package com.elcomp.medicationorganizer.core.demo
 
 import com.elcomp.medicationorganizer.core.network.ApiClient
+import com.elcomp.medicationorganizer.features.medications.data.MedicationRepository
 import com.elcomp.medicationorganizer.features.organizers.data.dto.OrganizerModelDetails
 import io.ktor.http.encodeURLQueryComponent
 import kotlin.time.Instant
@@ -15,29 +16,29 @@ const val DEMO_MODEL_ID = 1L
 const val DOSE_HISTORY_MAX_DAYS = 31
 
 /** Provisional demo payloads and routes. AppServices exposes this repository only in MOCK. */
-class DemoRepository internal constructor(private val api: ApiClient) {
+class DemoRepository internal constructor(private val api: ApiClient) : MedicationRepository {
     /** Same public catalog route and DTO as OrganizerCatalogRepository.model. */
     suspend fun organizerModel(modelId: Long = DEMO_MODEL_ID): OrganizerModelDetails =
         api.get("/api/organizer-models/$modelId")
 
-    suspend fun medications(): List<Medication> = api.get("/api/medications", requiresSession = true)
+    override suspend fun medications(): List<Medication> = api.get("/api/medications", requiresSession = true)
 
-    suspend fun medication(medicationId: Long): MedicationDetails =
+    override suspend fun medication(medicationId: Long): MedicationDetails =
         api.get("/api/medications/$medicationId", requiresSession = true)
 
     suspend fun currentSchedule(medicationId: Long): MedicationSchedule =
         api.get("/api/medications/$medicationId/schedule", requiresSession = true)
 
-    suspend fun createMedication(request: CreateMedication): Medication =
+    override suspend fun createMedication(request: CreateMedication): Medication =
         api.post("/api/medications", request, requiresSession = true)
 
-    suspend fun updateMedication(medicationId: Long, request: UpdateMedication): Medication =
+    override suspend fun updateMedication(medicationId: Long, request: UpdateMedication): Medication =
         api.patch("/api/medications/$medicationId", request, requiresSession = true)
 
-    suspend fun updateMedicationStatus(medicationId: Long, request: UpdateMedicationStatus): Medication =
+    override suspend fun updateMedicationStatus(medicationId: Long, request: UpdateMedicationStatus): Medication =
         api.patch("/api/medications/$medicationId/status", request, requiresSession = true)
 
-    suspend fun replaceSchedule(medicationId: Long, request: ReplaceSchedule): MedicationSchedule =
+    override suspend fun replaceSchedule(medicationId: Long, request: ReplaceSchedule): MedicationSchedule =
         api.put("/api/medications/$medicationId/schedule", request, requiresSession = true)
 
     suspend fun dailyPlan(date: String = DEMO_DATE, organizerId: Long = DEMO_ORGANIZER_ID): List<DoseOccurrence> =
@@ -99,6 +100,7 @@ data class CreateMedication(
     val strengthValue: JsonPrimitive? = null,
     val strengthUnit: String? = null,
     val form: MedicationForm? = null,
+    val userOrganizerId: Long? = null,
 )
 
 /** Provisional full set of editable fields sent to the medication PATCH route in MOCK. */
@@ -121,20 +123,21 @@ data class UpdateMedicationStatus(val status: MedicationStatus)
 @Serializable
 data class Medication(val id: Long, val name: String, val status: MedicationStatus)
 
-/** Provisional full response used by MOCK medication details and editing. */
+/** LIVE embeds the latest schedule. MOCK reads the schedule separately. */
 @Serializable
 data class MedicationDetails(
     val id: Long,
     val name: String,
     val status: MedicationStatus,
-    val doseAmount: JsonPrimitive,
-    val doseUnit: String,
+    val doseAmount: JsonPrimitive?,
+    val doseUnit: String?,
     val startDate: String,
     val endDate: String? = null,
     val strengthValue: JsonPrimitive? = null,
     val strengthUnit: String? = null,
     val form: MedicationForm? = null,
     val userOrganizerId: Long? = null,
+    val schedule: MedicationSchedule? = null,
 )
 
 @Serializable

@@ -12,6 +12,8 @@ import com.elcomp.medicationorganizer.features.profile.data.DemoPreferencesStore
 import com.elcomp.medicationorganizer.features.profile.data.LivePreferencesRepository
 import com.elcomp.medicationorganizer.features.profile.data.PreferencesRepository
 import com.elcomp.medicationorganizer.features.profile.data.ProfileRepository
+import com.elcomp.medicationorganizer.features.medications.data.LiveMedicationRepository
+import com.elcomp.medicationorganizer.features.medications.data.MedicationRepository
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.mock.MockEngine
@@ -36,6 +38,7 @@ class AppServices private constructor(
     val auth = AuthRepository(api)
     val organizerLayouts = OrganizerLayoutRepository(api)
     val demo: DemoRepository? = demoSession?.let { DemoRepository(api) }
+    val medications: MedicationRepository = demo ?: LiveMedicationRepository(api)
     val profile: ProfileRepository? = demoSession?.let { ProfileRepository(api) }
     val preferences: PreferencesRepository = profile ?: LivePreferencesRepository(api)
     val organizers: OrganizerCatalogRepository? = demoSession?.let { OrganizerCatalogRepository(api) }

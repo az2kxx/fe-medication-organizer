@@ -141,6 +141,7 @@ private fun SignedInApp(services: AppServices, invalidConfiguration: Boolean) {
             dataRevision = dataRevision,
             savingPreferences = savingPreferences,
             demo = services.demo,
+            medications = services.medications,
             organizers = services.organizers,
             organizerLayouts = services.organizerLayouts,
             assignments = assignments,

@@ -104,7 +104,7 @@ class PreferencesSaveTest {
             composeRule.activityRule.scenario.onActivity { it.setContent { App(services, false) } }
             waitFor("welcome-start")
             composeRule.onNodeWithTag("welcome-start").performScrollTo().performClick()
-            waitFor("today-open-settings")
+            waitFor("simplified-dose")
             test(services, store)
         } finally {
             store.finishWrite.complete(Unit)

@@ -1,0 +1,6 @@
+{
+  "days": ["MONDAY", "WEDNESDAY"],
+  "times": [{"time": "09:00", "timeOfDay": "MORNING"}, {"time": "16:00"}],
+  "validFrom": "2026-12-23",
+  "validUntil": null
+}

@@ -86,6 +86,10 @@ private val dateFormat = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}")
 private val timeFormat = Regex("([0-9]{1,2}):([0-9]{2})")
 
 class ScheduleDateRange private constructor(private val start: String, private val endInclusive: String?) {
+    fun allowsReplacement(request: ReplaceSchedule, today: String): Boolean =
+        request.validFrom >= maxOf(start, today) &&
+            (endInclusive == null || (request.validUntil != null && request.validUntil <= endInclusive))
+
     fun isDisjointFrom(other: ScheduleDateRange): Boolean =
         (endInclusive != null && endInclusive < other.start) ||
             (other.endInclusive != null && other.endInclusive < start)

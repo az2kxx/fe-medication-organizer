@@ -38,6 +38,12 @@ Komendy uruchomienia i wymagane SDK są w README. [Uruchomienie projektu](../REA
 
 Zapis preferencji należy do zalogowanej części aplikacji. Wyjście z Ustawień zachowuje zapis i późniejszą aktualizację stanu konta. Po powrocie formularz pozostaje zablokowany do końca operacji. LIVE zapisuje poszczególne pola oddzielnymi żądaniami. Po błędzie zapisu aplikacja ponownie odczytuje ustawienia z serwera. Jeśli wszystkie edytowane pola mają żądane wartości, ekran potwierdza zapis. Jeśli choć jedno pole się różni, ekran pokazuje wartości z serwera i komunikat o błędzie. Gdy odczyt również się nie powiedzie, ekran udostępnia ponowienie przed kolejną edycją. Odpowiedzi zapisu profilu i preferencji są scalane z bieżącym stanem konta, aby równoległe zmiany zachowywały pozostałe dane.
 
+## Repozytorium leków FE-21
+
+`AppServices.medications` udostępnia interfejs `MedicationRepository`. W MOCK implementuje go dotychczasowe `DemoRepository`, a w LIVE `LiveMedicationRepository` z autoryzowanym klientem Ktor. Odpowiedź serwera obejmuje również wersje harmonogramu. Adapter odczytuje niezastąpioną wersję i mapuje nazwy dni na numerację ISO używaną przez edytor. Zapis leku w LIVE wymaga przypisania kasetki, które pozostaje stałe przy edycji reguły. Gdy nie można potwierdzić utworzenia leku, klient kieruje użytkownika do sprawdzenia listy przed następną próbą.
+
+Po udanym zapisie `MutationRunner` umożliwia odświeżenie listy również wtedy, gdy użytkownik zdążył wyjść z formularza. W LIVE szczegóły pokazują zapisaną regułę. Dopiero obsługa wystąpień dawek na serwerze umożliwi wyświetlenie planu.
+
 ## Edytor harmonogramu FE-12
 
 `features/schedules` zawiera wydzielony edytor oraz niezależny model formularza z walidacją. `ScheduleEditor` przyjmuje `medicationId`, opcjonalny początkowy `ReplaceSchedule`, `onSave: suspend (Long, ReplaceSchedule) -> Unit`, `onSaved`, `onCancel` i opcjonalną flagę `isSaving`. Początkowy harmonogram jest pełnym snapshotem edytowanej reguły; nowy formularz zaczyna z pustymi datami i dniami. Edytor zachowuje wszystkie wiersze i wybory przy odtworzeniu stanu Compose. Zmiana ID leku lub początkowego harmonogramu tworzy nowy stan edytora.
@@ -48,7 +54,7 @@ Zapis przekazuje kompletny, zwalidowany payload jednokrotnie. Pola, dodawanie/us
 
 `MutationRunner` należy do zalogowanej nawigacji. Przejęty zapis kończy się po opuszczeniu formularza, a flaga `busy` blokuje kolejne mutacje w nowo otwartym formularzu. `demoRevision` odświeża listę i szczegóły po udanej mutacji; błędne żądania i odczyty nie publikują zmiany. Zapis harmonogramu wywołuje `DemoRepository.replaceSchedule` z wybranym `UserOrganizer.id`, po sukcesie wraca do szczegółów i ponownie odczytuje plan. Podgląd pokazuje wyłącznie dawki tego leku, przez siedem dni od późniejszej z dat: lokalnego dzisiaj i początku najnowszej reguły, z uwzględnieniem dat leku i końca harmonogramu. Odczyt i etykieta zakresu korzystają z tej samej daty przechwyconej dla ładowania; zmiana lokalnej daty przy ponownej kompozycji powoduje ponowny odczyt. Zakończona reguła pokazuje pusty bieżący zakres. Nie zastępuje pełnego ekranu Dzisiaj z FE-13.
 
-Pełne szczegóły leku oraz statusy pochodzą z repozytorium. Edycja zachowuje dokładną liczbę dziesiętną dawki, a PATCH jawnie wysyła również wyczyszczone pola opcjonalne. Zawieszenie/dezaktywacja usuwa oczekujące dawki zgodnie z polityką MOCK z #34; zarejestrowane dawki i historia nie są przepisywane. Przypisanie kasetki jest wersjonowane razem z harmonogramem, więc przeniesienie przyszłych reguł nie przenosi wstecz wcześniejszych dawek. Klient pokazuje neutralny brak przegródki zamiast tworzyć mapowanie. Pozostałe ekrany MVP zachowują własne tickety.
+Pełne szczegóły leku oraz statusy pochodzą z repozytorium. W MOCK edycja zachowuje dokładną liczbę dziesiętną dawki, a PATCH jawnie wysyła również wyczyszczone pola opcjonalne. Zawieszenie/dezaktywacja usuwa oczekujące dawki zgodnie z polityką MOCK z #34; zarejestrowane dawki i historia nie są przepisywane. Przypisanie kasetki jest wersjonowane razem z harmonogramem, więc przeniesienie przyszłych reguł nie przenosi wstecz wcześniejszych dawek. Klient pokazuje neutralny brak przegródki zamiast tworzyć mapowanie. Pozostałe ekrany MVP zachowują własne tickety.
 
 ## Potwierdzenie pojedynczej dawki FE-14
 

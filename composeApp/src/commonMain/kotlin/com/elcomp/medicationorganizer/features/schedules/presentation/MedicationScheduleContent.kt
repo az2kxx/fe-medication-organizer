@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.elcomp.medicationorganizer.core.demo.*
+import com.elcomp.medicationorganizer.features.medications.data.MedicationRepository
 import com.elcomp.medicationorganizer.core.network.ApiError
 import com.elcomp.medicationorganizer.core.network.ApiException
 import com.elcomp.medicationorganizer.core.ui.*
@@ -29,7 +30,7 @@ private suspend fun DemoRepository.optionalSchedule(id: Long): MedicationSchedul
 
 @Composable
 internal fun MedicationScheduleContent(
-    demo: DemoRepository,
+    repository: MedicationRepository,
     medicationId: Long,
     organizers: List<UserOrganizer>,
     organizerNames: Map<Long, String>,
@@ -39,9 +40,13 @@ internal fun MedicationScheduleContent(
     onSaved: () -> Unit,
     onBack: () -> Unit,
 ) {
-    LoadContent(demo, medicationId, load = { demo.medication(medicationId) to demo.optionalSchedule(medicationId) }) { (medication, schedule) ->
+    val live = repository !is DemoRepository
+    LoadContent(repository, medicationId, load = {
+        val medication = repository.medication(medicationId)
+        medication to if (repository is DemoRepository) repository.optionalSchedule(medicationId) else medication.schedule
+    }) { (medication, schedule) ->
         val active = organizers.filter { it.active }
-        if (active.isEmpty()) {
+        if (!live && active.isEmpty()) {
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -51,26 +56,29 @@ internal fun MedicationScheduleContent(
             }
         } else {
             var organizerId by rememberSaveable(medicationId) {
-                mutableStateOf(schedule?.userOrganizerId?.takeIf { id -> active.any { it.id == id } }
+                mutableStateOf(if (live) requireNotNull(medication.userOrganizerId) else schedule?.userOrganizerId?.takeIf { id -> active.any { it.id == id } }
                     ?: preferredOrganizerId?.takeIf { id -> active.any { it.id == id } }
                     ?: active.first().id)
             }
             var expanded by remember { mutableStateOf(false) }
             val initial = remember(schedule, medicationId) {
                 schedule?.let { ReplaceSchedule(it.validFrom, it.days, it.times, it.validUntil) }
-                    ?: ReplaceSchedule(medication.startDate, emptySet(), listOf(ScheduleTime("")), medication.endDate)
+                    ?: ReplaceSchedule(if (live) maxOf(currentLocalDate(), medication.startDate) else medication.startDate,
+                        emptySet(), listOf(ScheduleTime("")), medication.endDate)
             }
             ScheduleEditor(
-                medicationId, initial, isSaving = busy,
+                medicationId, initial, isSaving = busy, live = live,
                 medicationDates = ScheduleDateRange.from(medication.startDate, medication.endDate),
                 onSave = { id, request ->
                     val payload = request.copy(userOrganizerId = organizerId)
-                    mutate { demo.replaceSchedule(id, payload) }
+                    mutate { repository.replaceSchedule(id, payload) }
                 },
                 onSaved = onSaved, onCancel = onBack,
             ) {
                 Text(medication.name, style = MaterialTheme.typography.titleLarge)
-                Box {
+                if (live) {
+                    Text(stringResource(Res.string.layout_assignment_number, organizerId), Modifier.testTag("schedule-fixed-organizer"))
+                } else Box {
                     OutlinedButton({ expanded = true }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("schedule-organizer")) {
                         Text(stringResource(Res.string.schedule_organizer, organizerNames[organizerId] ?: stringResource(Res.string.navigation_organizer)))
                     }
@@ -86,6 +94,25 @@ internal fun MedicationScheduleContent(
                 }
             }
         }
+    }
+}
+
+@Composable
+internal fun LiveScheduleSummary(medication: MedicationDetails) {
+    Text(stringResource(Res.string.layout_assignment_number, requireNotNull(medication.userOrganizerId)))
+    val schedule = medication.schedule
+    if (schedule == null) {
+        Text(stringResource(Res.string.schedule_not_set))
+        return
+    }
+    Column(Modifier.testTag("live-schedule-summary"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(Res.string.live_rule), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(Res.string.medication_dates_summary, schedule.validFrom,
+            schedule.validUntil ?: stringResource(Res.string.full_no_end)))
+        val days = mutableListOf<String>()
+        for (day in schedule.days.sorted()) days.add(stringResource(weekdayLabel(day)))
+        Text(days.joinToString(", "))
+        for (entry in schedule.times) Text("${entry.time} · ${stringResource(periodLabel(entry.timeOfDay))}")
     }
 }
 

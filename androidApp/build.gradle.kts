@@ -49,3 +49,14 @@ dependencies {
     testImplementation(libs.compose.test.junit4)
     testImplementation(libs.kotlinx.serialization.json)
 }
+
+// Requires a disposable backend. Keep ordinary builds independent of the network.
+val liveMedications = providers.gradleProperty("fe21LiveMedications").orNull == "true"
+tasks.withType<Test>().configureEach {
+    if (liveMedications) {
+        systemProperty("fe21LiveMedications", "true")
+        doNotTrackState("The local medication database is external to Gradle")
+    } else {
+        filter.excludeTestsMatching("com.elcomp.medicationorganizer.LiveMedicationFlowTest")
+    }
+}
