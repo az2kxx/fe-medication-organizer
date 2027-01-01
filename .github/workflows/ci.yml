@@ -43,12 +43,33 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
-      - name: Build iOS app
-        run: >
-          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp
-          -configuration Debug -destination 'generic/platform=iOS Simulator'
-          -derivedDataPath build/xcode CODE_SIGNING_ALLOWED=NO build
+      - name: Build and test iOS UI in MOCK
+        shell: bash
+        run: |
+          device=$(xcrun simctl create "FE-20 CI" \
+            com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro \
+            com.apple.CoreSimulator.SimRuntime.iOS-26-2)
+          trap 'xcrun simctl delete "$device"' EXIT
+          xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp \
+            -configuration Debug -destination "platform=iOS Simulator,id=$device" \
+            -derivedDataPath build/xcode -parallel-testing-enabled NO \
+            -resultBundlePath build/ios-ui.xcresult test
+      - name: Require both English and Polish acceptance tests to pass
+        shell: bash
+        run: |
+          xcrun xcresulttool get test-results tests --path build/ios-ui.xcresult |
+            jq -e '
+              [.. | objects | select(.nodeType == "Test Case" and .result == "Passed") | .nodeIdentifier] as $passed
+              | ["AcceptanceTests/testEnglishDefaultText()", "AcceptanceTests/testPolishLargeTextAndHighContrast()"] - $passed
+              | if length == 0 then true else error("Missing passing tests: \(.)") end'
       - name: Verify Compose startup metadata
         run: |
           app_plist=build/xcode/Build/Products/Debug-iphonesimulator/iosApp.app/Info.plist
           test "$(plutil -extract CADisableMinimumFrameDurationOnPhone raw -expect bool "$app_plist")" = true
+      - name: Upload Xcode report on failure
+        if: failure() && hashFiles('build/ios-ui.xcresult/Info.plist') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-ui-report
+          path: build/ios-ui*.xcresult/**
+          retention-days: 7

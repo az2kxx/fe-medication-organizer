@@ -11,6 +11,8 @@ git clone --branch codex/mvp-frontend https://github.com/az2kxx/fe-medication-or
 cd fe-medication-organizer
 ```
 
+[Odbiór MOCK przed FE-20](docs/fe20-acceptance.md) obejmuje testy Androida, XCUITest oraz checklistę TalkBack i VoiceOver.
+
 ## Środowisko
 
 - JDK 21 i Gradle Wrapper dołączony do repozytorium.

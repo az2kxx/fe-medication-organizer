@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		A01101010000000000000001 /* IOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A01101010000000000000002 /* IOSApp.swift */; };
 		A01101010000000000000015 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A01101010000000000000016 /* PrivacyInfo.xcprivacy */; };
+		B02000000000000000000001 /* AcceptanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B02000000000000000000002; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -18,6 +19,8 @@
 		A01101010000000000000013 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A01101010000000000000014 /* Info-Debug.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Info-Debug.plist"; sourceTree = "<group>"; };
 		A01101010000000000000016 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		B02000000000000000000002 /* AcceptanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AcceptanceTests.swift; path = iosAppUITests/AcceptanceTests.swift; sourceTree = "<group>"; };
+		B02000000000000000000003 /* iosAppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = iosAppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -38,6 +41,7 @@
 				A01101010000000000000012 /* App.xcconfig */,
 				A01101010000000000000013 /* Info.plist */,
 				A01101010000000000000014 /* Info-Debug.plist */,
+				B02000000000000000000002 /* AcceptanceTests.swift */,
 				A01101010000000000000007 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -55,6 +59,7 @@
 			isa = PBXGroup;
 			children = (
 				A01101010000000000000003 /* iosApp.app */,
+				B02000000000000000000003 /* iosAppUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -80,7 +85,32 @@
 			productReference = A01101010000000000000003 /* iosApp.app */;
 			productType = "com.apple.product-type.application";
 		};
+		B02000000000000000000004 /* iosAppUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B02000000000000000000005;
+			buildPhases = (B02000000000000000000006 /* Sources */);
+			buildRules = ();
+			dependencies = (B02000000000000000000007 /* iosApp */);
+			name = iosAppUITests;
+			productName = iosAppUITests;
+			productReference = B02000000000000000000003;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
+
+/* Begin PBXContainerItemProxy section */
+		B02000000000000000000008 = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A0110101000000000000000B;
+			proxyType = 1;
+			remoteGlobalIDString = A01101010000000000000008;
+			remoteInfo = iosApp;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+		B02000000000000000000007 = {isa = PBXTargetDependency; target = A01101010000000000000008; targetProxy = B02000000000000000000008; };
+/* End PBXTargetDependency section */
 
 /* Begin PBXProject section */
 		A0110101000000000000000B /* Project object */ = {
@@ -103,6 +133,7 @@
 			projectRoot = "";
 			targets = (
 				A01101010000000000000008 /* iosApp */,
+				B02000000000000000000004 /* iosAppUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -145,6 +176,12 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B02000000000000000000006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (B02000000000000000000001 /* AcceptanceTests.swift in Sources */);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
@@ -181,6 +218,34 @@
 			};
 			name = Release;
 		};
+		B02000000000000000000009 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				PRODUCT_BUNDLE_IDENTIFIER = com.elcomp.medicationorganizer.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = iosApp;
+			};
+			name = Debug;
+		};
+		B0200000000000000000000A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				PRODUCT_BUNDLE_IDENTIFIER = com.elcomp.medicationorganizer.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = iosApp;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -199,6 +264,12 @@
 				A01101010000000000000010 /* Debug */,
 				A01101010000000000000011 /* Release */,
 			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B02000000000000000000005 /* iosAppUITests */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (B02000000000000000000009 /* Debug */, B0200000000000000000000A /* Release */);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};

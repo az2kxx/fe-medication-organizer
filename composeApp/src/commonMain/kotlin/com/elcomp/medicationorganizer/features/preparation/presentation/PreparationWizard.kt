@@ -93,7 +93,6 @@ internal fun PreparationWizard(
     onClose: () -> Unit,
 ) {
     var reads by remember { mutableIntStateOf(0) }
-    var step by rememberSaveable(organizerId) { mutableIntStateOf(0) }
     var notice by remember { mutableStateOf<StringResource?>(null) }
     var completed by remember { mutableStateOf<Preparation?>(null) }
     BackHandler(enabled = !busy) { onClose() }
@@ -120,6 +119,10 @@ internal fun PreparationWizard(
                 (progress[it.definition.id]?.status ?: CompartmentStatus.UNCHECKED) == CompartmentStatus.UNCHECKED
             }
             val checked = plan.steps.count { progress[it.definition.id]?.status != CompartmentStatus.UNCHECKED }
+            // Resume in physical order. Keep manual navigation stable as individual checks change.
+            var step by rememberSaveable(loaded.id) {
+                mutableIntStateOf(if (unchecked >= 0) unchecked else plan.steps.size)
+            }
             val index = step.coerceIn(0, plan.steps.size)
 
             Text(
@@ -184,7 +187,6 @@ internal fun PreparationWizard(
                             // The server is authoritative: show what it still considers unchecked.
                             notice = if (failure.error == ApiError.CONFLICT) Res.string.wizard_complete_conflict
                             else Res.string.wizard_save_failed
-                            step = 0
                             reads++
                         }
                     },

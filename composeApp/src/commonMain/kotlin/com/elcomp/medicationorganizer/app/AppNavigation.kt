@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -180,6 +179,8 @@ internal fun AppNavigation(
     }
 
     val tab = route.tab
+    // With tabs the bottom bar already reserves the keyboard area via safeDrawing.
+    // Adding IME padding to the scrolling content would subtract that height a second time.
     val contentInsets = if (tab == null) {
         WindowInsets.safeDrawing
     } else {
@@ -207,7 +208,6 @@ internal fun AppNavigation(
                         .weight(1f)
                         .fillMaxWidth()
                         .windowInsetsPadding(contentInsets)
-                        .imePadding()
                         .verticalScroll(scrollState)
                         .padding(horizontal = 24.dp, vertical = 20.dp)
                         .testTag(route.tag)

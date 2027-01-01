@@ -408,7 +408,7 @@ private class DemoState(empty: Boolean, private val clock: Clock) {
         }
         val progress = session.compartments[index].copy(
             status = request.status,
-            checkedAt = demoNow.takeUnless { request.status == CompartmentStatus.UNCHECKED },
+            checkedAt = if (request.status == CompartmentStatus.UNCHECKED) null else clock.now(),
             note = request.note,
         )
         val compartments = session.compartments.toMutableList()
@@ -425,7 +425,7 @@ private class DemoState(empty: Boolean, private val clock: Clock) {
             conflict("Check every compartment against the current plan before completing preparation")
         }
         session.compartments.forEach { checkedContents.remove(it.id) }
-        return session.copy(status = PreparationStatus.READY, completedAt = demoNow)
+        return session.copy(status = PreparationStatus.READY, completedAt = clock.now())
             .also { preparations[session.userOrganizerId] = it }
     }
 
