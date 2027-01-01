@@ -123,6 +123,8 @@ class LivePreferencesFlowTest {
             compose.onNodeWithText("Spróbuj ponownie").performScrollTo().performClick()
             waitFor("preferences-text-250")
             compose.onNodeWithTag("navigation-open-profile").assertDoesNotExist()
+            // LIVE has no plan routes yet, so Settings offer no reminders (FE-18).
+            compose.onNodeWithTag("reminders-enable").assertDoesNotExist()
             compose.onNodeWithTag("preferences-text-250").performScrollTo().assertIsSelected()
 
             click("preferences-simplified")

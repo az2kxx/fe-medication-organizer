@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import com.elcomp.medicationorganizer.core.demo.DemoRepository
 import com.elcomp.medicationorganizer.core.demo.DoseOccurrence
 import com.elcomp.medicationorganizer.core.network.ApiSettings
+import com.elcomp.medicationorganizer.core.reminders.LocalReminders
+import com.elcomp.medicationorganizer.core.reminders.ReminderSettings
 import com.elcomp.medicationorganizer.core.network.MockScenario
 import com.elcomp.medicationorganizer.core.session.SessionStorageException
 import com.elcomp.medicationorganizer.core.ui.AppActionButton
@@ -444,6 +446,7 @@ internal fun AppNavigation(
                             onRetry = onRetry,
                             onSavePreferences = onSavePreferences,
                             onSignOut = onSignOut,
+                            showReminders = demo != null,
                         )
                         Destination.Profile -> {
                             ready?.profile?.let { profile ->
@@ -484,6 +487,7 @@ private fun SettingsContent(
     onRetry: () -> Unit,
     onSavePreferences: suspend (AccessibilityPreferences) -> Boolean,
     onSignOut: suspend () -> Unit,
+    showReminders: Boolean,
 ) {
     var signOutFailed by remember { mutableStateOf(false) }
     when (account) {
@@ -513,6 +517,8 @@ private fun SettingsContent(
                 saveFailed = account.preferencesSaveFailed,
                 onSave = onSavePreferences,
             )
+            // Reminders are planned from MOCK data only; LIVE has no plan routes yet (FE-18).
+            if (showReminders) LocalReminders.current?.let { ReminderSettings(it) }
         }
     }
     if (signOutFailed) {

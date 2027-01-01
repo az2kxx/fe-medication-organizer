@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reminders_title">Reminders</string>
+    <string name="reminders_state_on">Dose reminders are on.</string>
+    <string name="reminders_state_off">Reminders are off. When you turn them on, the phone asks for notification permission.</string>
+    <string name="reminders_state_denied">Notifications for this app are turned off in the phone settings. Turn them on there to get reminders.</string>
+    <string name="reminders_scheduled">Scheduled reminders: %1$d.</string>
+    <string name="reminders_inexact">The phone does not allow exact reminders. They may arrive a few minutes late.</string>
+    <string name="reminders_horizon">Reminders are planned %1$d days ahead. Open the app at least once a week to refresh them.</string>
+    <string name="reminders_enable">Turn on reminders</string>
+    <string name="reminders_disable">Turn off reminders</string>
+    <string name="reminders_open_system_settings">Open phone settings</string>
+    <string name="reminders_preparation_title">Organizer preparation reminder</string>
+    <string name="reminders_preparation_hint">Saved on this phone only. The reminder arrives on the chosen day before the prepared organizer's period ends.</string>
+    <string name="reminders_preparation_switch">Remind me to prepare</string>
+    <string name="reminders_preparation_time">Time (HH:MM)</string>
+    <string name="reminders_invalid_time">Enter a time as HH:MM (00:00–23:59).</string>
+    <string name="reminders_preparation_save">Save preparation reminder</string>
+    <string name="reminder_dose_title">%1$s · %2$s</string>
+    <string name="reminder_dose_amount">Take: %1$s %2$s</string>
+    <string name="reminder_dose_compartment">compartment: %1$s</string>
+    <string name="reminder_dose_organizer">organizer: %1$s</string>
+    <string name="reminder_preparation_title">Time to prepare the organizer</string>
+    <string name="reminder_preparation_body">%1$s: prepare the compartments for the next period.</string>
+    <string name="reminder_channel_name">Medication reminders</string>
+</resources>
