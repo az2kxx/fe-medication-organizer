@@ -179,8 +179,11 @@ class MedicationScheduleFlowTest {
         waitFor("screen-today")
         composeRule.onNodeWithTag("tab-organizer").performClick()
         for (assignmentId in listOf(102, 103)) {
-            waitFor("organizer-open-catalog")
-            click("organizer-open-catalog")
+            // "Dodaj kasetkę" starts with the QR scanner (FE-08); the catalog is the manual fallback.
+            waitFor("organizer-add")
+            click("organizer-add")
+            waitFor("organizer-choose-manually")
+            click("organizer-choose-manually")
             waitFor("organizer-model-3")
             click("organizer-model-3")
             waitFor("organizer-select")

@@ -48,10 +48,17 @@ internal class DemoRoutes(private val clock: Clock, private val empty: Boolean =
 
         return try {
             when ("${request.method.value} $route") {
-                "GET /api/organizer-models" -> json(
-                    (query["productCode"]?.let(DemoCatalog::findByProductCode) ?: DemoCatalog.models)
-                        .map(OrganizerModelDetails::toSummary),
-                )
+                "GET /api/organizer-models" -> {
+                    val productCode = query["productCode"]
+                    val qrCode = query["qrCode"]
+                    require(productCode == null || qrCode == null)
+                    val models = when {
+                        productCode != null -> DemoCatalog.findByProductCode(productCode)
+                        qrCode != null -> DemoCatalog.findByQrCode(qrCode)
+                        else -> DemoCatalog.models
+                    }
+                    json(models.map(OrganizerModelDetails::toSummary))
+                }
                 "GET /api/organizer-models/{id}" -> json(DemoCatalog.model(id()) ?: missing("Unknown demo model"))
                 "GET /api/organizers/{id}" -> json(DemoCatalog.layout(id()) ?: missing("Unknown demo organizer"))
                 "GET /api/users/me/organizers" -> json(state.listAssignments())
