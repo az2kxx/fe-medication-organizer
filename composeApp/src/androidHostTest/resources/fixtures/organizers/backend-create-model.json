@@ -1,0 +1,11 @@
+{
+  "productCode": "fe21-SUFFIX",
+  "qrCode": "qr:fe21/SUFFIX",
+  "name": "FE21 SUFFIX",
+  "daysCovered": 1,
+  "compartmentsPerDay": 2,
+  "compartments": [
+    {"dayOfWeek": "MONDAY", "timeOfDay": "MORNING"},
+    {"dayOfWeek": "MONDAY", "timeOfDay": "EVENING"}
+  ]
+}
