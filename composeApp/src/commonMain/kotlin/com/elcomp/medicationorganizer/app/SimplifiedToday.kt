@@ -14,7 +14,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.elcomp.medicationorganizer.core.demo.DemoRepository
+import com.elcomp.medicationorganizer.features.plan.data.PlanRepository
 import com.elcomp.medicationorganizer.core.demo.DoseOccurrence
 import com.elcomp.medicationorganizer.core.demo.DoseStatus
 import com.elcomp.medicationorganizer.core.time.rememberLocalDate
@@ -24,11 +24,11 @@ import com.elcomp.medicationorganizer.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun TodayDoseSummary(demo: DemoRepository, organizerId: Long, revision: Long, onReport: (DoseOccurrence) -> Unit) {
+internal fun TodayDoseSummary(plans: PlanRepository, organizerId: Long, revision: Long, onReport: (DoseOccurrence) -> Unit) {
     val today = rememberLocalDate()
-    key(demo, organizerId, today, revision) {
+    key(plans, organizerId, today, revision) {
         LoadContent(load = {
-            demo.dailyPlan(today, organizerId)
+            plans.dailyPlan(today, organizerId)
                 .filter { it.status == DoseStatus.PENDING }
                 .minWithOrNull(compareBy(DoseOccurrence::scheduledTime, DoseOccurrence::id))
         }) { dose ->

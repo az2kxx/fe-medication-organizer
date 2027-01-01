@@ -23,5 +23,6 @@
     <string name="history_occurred">Event time: %1$s</string>
     <string name="history_recorded">Recorded at: %1$s</string>
     <string name="history_note">Note: %1$s</string>
-    <string name="history_live_unavailable">History is available in demo mode.</string>
+    <string name="history_reports_only">Reports only. One dose may have multiple entries.</string>
+    <string name="history_no_records">No reports in this period</string>
 </resources>

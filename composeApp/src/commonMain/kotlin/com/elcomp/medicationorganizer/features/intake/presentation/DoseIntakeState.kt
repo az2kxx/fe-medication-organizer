@@ -38,6 +38,7 @@ internal class DoseIntakeState(
     private val zoneId: String = currentZoneId(),
     private val onChanged: () -> Unit = {},
     private val onRecorded: () -> Unit = {},
+    private val reconcileLostWrite: Boolean = false,
 ) {
     private val initialMinute = localIntakeMinute(now, zoneId)
     private var clockEdited = false
@@ -97,6 +98,9 @@ internal class DoseIntakeState(
             } catch (error: ApiException) {
                 when (error.error) {
                     ApiError.CONFLICT, ApiError.INVALID_RESPONSE -> refresh()
+                    ApiError.NETWORK, ApiError.TIMEOUT, ApiError.SERVER, ApiError.UNEXPECTED_STATUS -> {
+                        if (reconcileLostWrite) refresh() else phase = IntakePhase.SAVE_FAILED
+                    }
                     ApiError.NOT_FOUND -> {
                         phase = IntakePhase.UNAVAILABLE
                         onChanged()

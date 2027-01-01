@@ -178,8 +178,8 @@ data class DoseOccurrence(
     val compartmentDefinitionId: Long?,
     val scheduledDate: String,
     val scheduledTime: String,
-    val doseAmountSnapshot: JsonPrimitive,
-    val doseUnitSnapshot: String,
+    val doseAmountSnapshot: JsonPrimitive?,
+    val doseUnitSnapshot: String?,
     val status: DoseStatus,
 )
 

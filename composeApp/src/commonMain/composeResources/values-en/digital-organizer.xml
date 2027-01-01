@@ -23,8 +23,6 @@
     <string name="digital_no_doses">No scheduled doses in this compartment.</string>
     <string name="digital_dose">%1$s, %2$s · %3$s %4$s</string>
     <string name="digital_close">Close</string>
-    <string name="digital_live_availability">The organizer layout is available in LIVE mode. Dose and preparation data are currently unavailable.</string>
-    <string name="digital_live_doses">Scheduled doses are currently unavailable in LIVE mode.</string>
     <string name="digital_live_preparation">Preparation data is currently unavailable in LIVE mode.</string>
     <string name="digital_plan_failed">Could not load the dose plan for this period.</string>
 </resources>

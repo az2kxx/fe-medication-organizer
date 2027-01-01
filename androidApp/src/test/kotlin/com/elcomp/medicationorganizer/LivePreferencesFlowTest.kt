@@ -58,6 +58,7 @@ class LivePreferencesFlowTest {
                     paths.add("$method $path")
                     var status = "200 OK"
                     val response = when {
+                        method == "GET" && path == "/api/user-organizers/me" -> "[]"
                         method == "POST" && path == "/api/auth/login" ->
                             """{"accessToken":"test-preferences","expiresInSeconds":3600}"""
                         headers["authorization"] != "Bearer test-preferences" -> {
@@ -146,14 +147,14 @@ class LivePreferencesFlowTest {
             waitFor("preferences-saved")
             compose.onNodeWithText(error).assertDoesNotExist()
             compose.onNodeWithTag("preferences-text-275").performScrollTo().assertIsSelected()
-            assertEquals(listOf(writesSoFar.last(), "GET /api/preferences/me", "GET /api/preferences/me"), paths.takeLast(3))
+            assertEquals(listOf(writesSoFar.last(), "GET /api/preferences/me", "GET /api/preferences/me"), paths.filterNot { "user-organizers" in it }.takeLast(3))
 
             compose.activityRule.scenario.onActivity { it.setContent {} }
             compose.waitForIdle()
             services.close()
             services = AppServices.create(origin, store)
             show(services)
-            waitFor("simplified-live-plan")
+            waitFor("live-plan-no-assignment")
             click("today-open-settings")
             waitFor("preferences-high-contrast")
             compose.onNodeWithTag("preferences-high-contrast").performScrollTo().assertIsOn()

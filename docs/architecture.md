@@ -50,6 +50,10 @@ Zapis przekazuje kompletny, zwalidowany payload jednokrotnie. Pola, dodawanie/us
 
 Pełne szczegóły leku oraz statusy pochodzą z repozytorium. Edycja zachowuje dokładną liczbę dziesiętną dawki, a PATCH jawnie wysyła również wyczyszczone pola opcjonalne. Zawieszenie/dezaktywacja usuwa oczekujące dawki zgodnie z polityką MOCK z #34; zarejestrowane dawki i historia nie są przepisywane. Przypisanie kasetki jest wersjonowane razem z harmonogramem, więc przeniesienie przyszłych reguł nie przenosi wstecz wcześniejszych dawek. Klient pokazuje neutralny brak przegródki zamiast tworzyć mapowanie. Pozostałe ekrany MVP zachowują własne tickety.
 
+## Plan i historia w LIVE
+
+`AppServices` wybiera implementacje `PlanRepository` i `IntakeRepository` dla aktywnego trybu. Dzisiaj, plan i cyfrowa kasetka korzystają z ID przypisania. W LIVE klient sprawdza zakres i kompletność planu, zanim pokaże wynik. Odczyt statusu i zapis korzystają z tej samej sesji. Historia pokazuje osobny wiersz dla każdego zgłoszenia, także gdy kilka dotyczy tej samej dawki. [Kontrakt LIVE](api-contract.md#plan-zgłoszenia-i-historia-w-live)
+
 ## Potwierdzenie pojedynczej dawki FE-14
 
 Ekran Dzisiaj i plan po wybraniu „Dzisiaj” śledzą lokalną datę urządzenia także po północy, zmianie strefy lub wznowieniu aplikacji. Ręcznie wybrany dzień pozostaje wybrany. Ekran Dzisiaj otwiera formularz dla najbliższej oczekującej dawki. W planie dnia i tygodnia użytkownik może wybrać dowolną oczekującą dawkę. Nawigacja zachowuje jej ID i dane z wybranego wiersza przez cały zapis. Po zamknięciu formularza użytkownik wraca do miejsca, z którego go otworzył. Zapis w sesji MOCK aktualizuje `demoRevision`, więc plan i Historia odczytują bieżące statusy. [Plan FE-13](https://github.com/az2kxx/fe-medication-organizer/issues/13)

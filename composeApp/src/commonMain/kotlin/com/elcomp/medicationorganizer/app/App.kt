@@ -136,6 +136,8 @@ private fun SignedInApp(services: AppServices, invalidConfiguration: Boolean) {
     AppTheme(account.preferences) {
         AppNavigation(
             settings = services.settings,
+            plans = services.plans,
+            reports = services.intake,
             invalidConfiguration = invalidConfiguration,
             account = account,
             dataRevision = dataRevision,

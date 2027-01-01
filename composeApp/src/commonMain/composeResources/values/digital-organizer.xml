@@ -23,8 +23,6 @@
     <string name="digital_no_doses">Brak zaplanowanych dawek w tej przegródce.</string>
     <string name="digital_dose">%1$s, %2$s · %3$s %4$s</string>
     <string name="digital_close">Zamknij</string>
-    <string name="digital_live_availability">W trybie LIVE dostępny jest układ kasetki. Dane o dawkach i przygotowaniu są jeszcze niedostępne.</string>
-    <string name="digital_live_doses">Dane o zaplanowanych dawkach są niedostępne w trybie LIVE.</string>
     <string name="digital_live_preparation">Dane o przygotowaniu są niedostępne w trybie LIVE.</string>
     <string name="digital_plan_failed">Nie udało się odczytać planu dawek na ten okres.</string>
 </resources>

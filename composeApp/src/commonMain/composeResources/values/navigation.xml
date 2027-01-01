@@ -25,9 +25,6 @@
     <string name="navigation_back_settings">Wróć do ustawień</string>
 
     <string name="today_greeting">Witaj, %1$s</string>
-    <string name="today_description">Tutaj zobaczysz swój plan przyjęć na dziś.</string>
-    <string name="today_first_step_title">Zacznij od kasetki</string>
-    <string name="today_first_step_description">W sekcji Kasetka znajdziesz układ przegródek i ich przygotowanie.</string>
     <string name="today_open_organizer">Otwórz kasetkę</string>
 
     <string name="organizer_description">Tutaj zobaczysz układ przegródek swojej kasetki.</string>

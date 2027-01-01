@@ -45,6 +45,7 @@ import kotlin.concurrent.thread
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -231,18 +232,19 @@ class DigitalOrganizerFlowTest {
             composeRule.onNodeWithTag("live-assignment-52").assert(containsText("Kasetka podróżna (nr 52)"))
             click("live-assignment-52")
             click("organizer-open-layout")
-            waitFor(hasTestTag("digital-live-availability"))
+            waitFor(hasTestTag("digital-plan-error"))
             composeRule.onAllNodes(cellTag).assertCountEquals(1)
             val cell = composeRule.onNodeWithTag("digital-cell-903")
             cell.assert(hasContentDescription("Przegródka 1", substring = true))
                 .assert(hasContentDescription("08:30", substring = true))
             click("digital-cell-903")
-            waitFor(hasTestTag("digital-dose-unavailable"))
+            waitFor(hasTestTag("digital-slot-plan-error"))
+            assertTrue(paths.any { it.startsWith("/api/plan/weekly?") && it.endsWith("&userOrganizerId=52") })
             composeRule.onNodeWithTag("digital-preparation").assertExists()
             composeRule.onNodeWithTag("digital-empty").assertDoesNotExist()
             assertEquals(
                 setOf("/api/auth/login", "/api/preferences/me", "/api/user-organizers/me", "/api/organizers/86"),
-                paths.toSet(),
+                paths.filterNot { it.startsWith("/api/plan/") }.toSet(),
             )
         } finally {
             composeRule.activityRule.scenario.onActivity { it.setContent {} }

@@ -23,5 +23,6 @@
     <string name="history_occurred">Czas zdarzenia: %1$s</string>
     <string name="history_recorded">Czas zapisu: %1$s</string>
     <string name="history_note">Notatka: %1$s</string>
-    <string name="history_live_unavailable">Historia jest dostępna w trybie demonstracyjnym.</string>
+    <string name="history_reports_only">Tylko zgłoszenia. Jedna dawka może mieć kilka wpisów.</string>
+    <string name="history_no_records">Brak zgłoszeń w tym okresie</string>
 </resources>

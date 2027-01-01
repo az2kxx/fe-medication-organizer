@@ -65,7 +65,7 @@ class DemoWorkflowTest {
             assertEquals(listOf("08:00", "20:00"), daily.map(DoseOccurrence::scheduledTime))
             assertEquals(3, demo.weeklyPlan().size)
             val eveningDose = daily.last()
-            assertEquals("0.125", eveningDose.doseAmountSnapshot.content)
+            assertEquals("0.125", eveningDose.doseAmountSnapshot?.content)
             assertEquals(schedule.id, demo.replaceSchedule(medication.id, rule).id)
             assertEquals(daily.map(DoseOccurrence::id), demo.dailyPlan().map(DoseOccurrence::id))
 

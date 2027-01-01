@@ -12,7 +12,6 @@
     <string name="preferences_saved">Zapisano preferencje.</string>
     <string name="preferences_save_failed">Nie udało się zapisać wszystkich zmian. Sprawdź ustawienia i spróbuj ponownie.</string>
     <string name="settings_load_failed">Nie udało się wczytać ustawień konta.</string>
-    <string name="simplified_live_plan_unavailable">Plan dawek jest jeszcze niedostępny w trybie LIVE.</string>
     <string name="simplified_next_dose">Pierwsza oczekująca dawka na dziś</string>
     <string name="simplified_no_dose">Brak oczekujących dawek</string>
 </resources>

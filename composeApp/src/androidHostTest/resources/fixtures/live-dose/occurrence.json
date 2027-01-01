@@ -1,0 +1,13 @@
+{
+  "id": 50,
+  "medicationId": 9,
+  "medicationName": "Przykład A",
+  "userOrganizerId": 7,
+  "scheduledDate": "2026-10-30",
+  "scheduledTime": "08:00:00",
+  "status": "PENDING",
+  "compartmentId": 8,
+  "doseAmount": 0.25,
+  "doseUnit": "ML",
+  "timeOfDay": "MORNING"
+}

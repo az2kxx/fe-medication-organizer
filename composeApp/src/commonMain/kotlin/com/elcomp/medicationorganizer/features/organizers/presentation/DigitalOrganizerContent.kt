@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.elcomp.medicationorganizer.core.demo.CompartmentStatus
 import com.elcomp.medicationorganizer.core.demo.DemoRepository
+import com.elcomp.medicationorganizer.features.plan.data.PlanRepository
 import com.elcomp.medicationorganizer.core.demo.DoseOccurrence
 import com.elcomp.medicationorganizer.core.demo.DoseStatus
 import com.elcomp.medicationorganizer.core.demo.PreparationStatus
@@ -53,6 +54,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun DigitalOrganizerContent(
+    plans: PlanRepository,
     demo: DemoRepository?,
     model: OrganizerModelDetails,
     assignment: UserOrganizer,
@@ -75,14 +77,12 @@ internal fun DigitalOrganizerContent(
         onToday = { chosenDate = null })
 
     var retry by remember { mutableIntStateOf(0) }
-    val plan by key(demo, assignment.id, weekStart, revision, retry) {
-        produceState<OrganizerPlan>(if (demo == null) OrganizerPlan.Unavailable else OrganizerPlan.Loading) {
-            if (demo != null) {
-                value = try {
-                    OrganizerPlan.Ready(demo.weeklyPlan(weekStart, assignment.id))
-                } catch (_: ApiException) {
-                    OrganizerPlan.Failed
-                }
+    val plan by key(plans, assignment.id, weekStart, revision, retry) {
+        produceState<OrganizerPlan>(OrganizerPlan.Loading) {
+            value = try {
+                OrganizerPlan.Ready(plans.weeklyPlan(weekStart, assignment.id))
+            } catch (_: ApiException) {
+                OrganizerPlan.Failed
             }
         }
     }
@@ -139,7 +139,6 @@ internal fun DigitalOrganizerContent(
 }
 
 private sealed interface OrganizerPlan {
-    data object Unavailable : OrganizerPlan
     data object Loading : OrganizerPlan
     data object Failed : OrganizerPlan
     data class Ready(val doses: List<DoseOccurrence>) : OrganizerPlan
@@ -148,14 +147,10 @@ private sealed interface OrganizerPlan {
 @Composable
 private fun PlanFeedback(plan: OrganizerPlan, inDialog: Boolean, onRetry: () -> Unit) {
     when (plan) {
-        OrganizerPlan.Unavailable -> Text(
-            stringResource(if (inDialog) Res.string.digital_live_doses else Res.string.digital_live_availability),
-            Modifier.testTag(if (inDialog) "digital-dose-unavailable" else "digital-live-availability"),
-        )
         OrganizerPlan.Loading -> AppLoadingState()
         OrganizerPlan.Failed -> AppErrorState(
             stringResource(Res.string.digital_plan_failed),
-            Modifier.testTag("digital-plan-error"),
+            Modifier.testTag(if (inDialog) "digital-slot-plan-error" else "digital-plan-error"),
             onRetry,
         )
         is OrganizerPlan.Ready -> Unit
@@ -329,7 +324,7 @@ private fun DoseLine(dose: DoseOccurrence) {
     Column(Modifier.testTag("digital-dose-${dose.id}").semantics(mergeDescendants = true) {}) {
         Text(dose.medicationName, style = MaterialTheme.typography.titleMedium)
         Text(stringResource(Res.string.digital_dose, dose.scheduledDate, dose.scheduledTime,
-            dose.doseAmountSnapshot.content, dose.doseUnitSnapshot))
+            dose.doseAmountSnapshot?.content ?: "—", dose.doseUnitSnapshot.orEmpty()))
         Text(stringResource(label))
     }
 }

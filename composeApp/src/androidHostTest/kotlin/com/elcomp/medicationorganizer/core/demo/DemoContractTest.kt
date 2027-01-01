@@ -36,7 +36,7 @@ class DemoContractTest {
 
         assertTrue(empty.isEmpty())
         assertEquals(DoseStatus.MISSED, missed.status)
-        assertEquals("0.25", missed.doseAmountSnapshot.content)
+        assertEquals("0.25", missed.doseAmountSnapshot?.content)
         assertEquals(PreparationStatus.CANCELLED, cancelled.status)
         assertNull(cancelled.completedAt)
         assertEquals(8L, cancelled.compartments.single().compartmentDefinitionId)

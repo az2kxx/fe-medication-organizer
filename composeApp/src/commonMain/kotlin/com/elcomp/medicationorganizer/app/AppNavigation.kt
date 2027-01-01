@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import com.elcomp.medicationorganizer.core.demo.DemoRepository
 import com.elcomp.medicationorganizer.core.demo.DoseOccurrence
 import com.elcomp.medicationorganizer.core.network.ApiSettings
+import com.elcomp.medicationorganizer.features.plan.data.PlanRepository
+import com.elcomp.medicationorganizer.features.intake.data.IntakeRepository
 import com.elcomp.medicationorganizer.core.network.MockScenario
 import com.elcomp.medicationorganizer.core.session.SessionStorageException
 import com.elcomp.medicationorganizer.core.ui.AppActionButton
@@ -52,6 +54,7 @@ import com.elcomp.medicationorganizer.features.schedules.presentation.Medication
 import com.elcomp.medicationorganizer.features.medications.presentation.AddMedicationContent
 import com.elcomp.medicationorganizer.features.medications.presentation.MedicationListContent
 import com.elcomp.medicationorganizer.features.plan.presentation.PlanContent
+import com.elcomp.medicationorganizer.features.plan.presentation.LivePlanAssignment
 import com.elcomp.medicationorganizer.features.organizers.data.OrganizerCatalogRepository
 import com.elcomp.medicationorganizer.features.organizers.data.OrganizerLayoutRepository
 import com.elcomp.medicationorganizer.features.organizers.data.dto.OrganizerModelDetails
@@ -108,6 +111,8 @@ private fun MainTab.destination(): Destination = when (this) {
 @Composable
 internal fun AppNavigation(
     settings: ApiSettings,
+    plans: PlanRepository,
+    reports: IntakeRepository,
     invalidConfiguration: Boolean,
     account: AccountUiState,
     dataRevision: Long,
@@ -141,10 +146,10 @@ internal fun AppNavigation(
         intakeSnapshot = Json.encodeToString(dose)
     }
 
-    if (demo != null && intake != null) {
+    if (intake != null) {
         Surface(Modifier.fillMaxSize()) {
             DoseIntakeContent(
-                demo = demo,
+                repository = reports,
                 occurrence = intake,
                 modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
                 onClose = { intakeSnapshot = null },
@@ -233,20 +238,19 @@ internal fun AppNavigation(
                                 )
                             }
                             when {
-                                demo == null && preferences.simplifiedMode -> {
-                                    Text(
-                                        stringResource(Res.string.simplified_live_plan_unavailable),
-                                        modifier = Modifier.testTag("simplified-live-plan"),
-                                    )
+                                demo == null -> {
+                                    LivePlanAssignment(organizerLayouts, liveAssignmentId, { liveAssignmentId = it }) {
+                                        TodayDoseSummary(plans, it.id, dataRevision, ::reportDose)
+                                        SecondaryAction(Res.string.plan_open, "today-open-plan") { navigate(Destination.Plan) }
+                                    }
                                     TodayOrganizerButton(onOrganizer)
                                 }
-                                demo == null -> TodayContent(ready?.profile?.displayName.orEmpty(), onOrganizer)
                                 selected != null -> {
                                     val displayName = ready?.profile?.displayName
                                     if (!preferences.simplifiedMode && !displayName.isNullOrBlank()) {
                                         Text(stringResource(Res.string.today_greeting, displayName), style = MaterialTheme.typography.titleLarge)
                                     }
-                                    TodayDoseSummary(demo, selected.id, dataRevision, ::reportDose)
+                                    TodayDoseSummary(plans, selected.id, dataRevision, ::reportDose)
                                     val onPlan = { navigate(Destination.Plan) }
                                     if (preferences.simplifiedMode) {
                                         TodayOrganizerButton(onOrganizer)
@@ -272,12 +276,19 @@ internal fun AppNavigation(
                             }
                         }
                         Destination.Plan -> when {
+                            demo == null -> {
+                                LivePlanAssignment(organizerLayouts, liveAssignmentId, { liveAssignmentId = it }) {
+                                    planState.SaveableStateProvider("plan") {
+                                        PlanContent(plans, it, dataRevision, ::reportDose)
+                                    }
+                                }
+                            }
                             assignments != null && assignmentList == null -> AssignmentListStatus(assignments)
                             assignments?.busy == true -> AppLoadingState()
-                            demo != null && selected != null && assignmentList != null -> {
+                            selected != null && assignmentList != null -> {
                                 PlanOrganizerPicker(selected, assignmentList, assignments::select)
                                 planState.SaveableStateProvider("plan") {
-                                    PlanContent(demo, selected, dataRevision, ::reportDose)
+                                    PlanContent(plans, selected, dataRevision, ::reportDose)
                                 }
                             }
                             else -> {
@@ -330,10 +341,10 @@ internal fun AppNavigation(
                         }
                         Destination.DigitalOrganizer -> {
                             when {
-                                assignments == null -> LiveAssignedLayout(organizerLayouts, liveAssignmentId)
+                                assignments == null -> LiveAssignedLayout(organizerLayouts, plans, liveAssignmentId)
                                 assignmentList == null -> AssignmentListStatus(assignments)
                                 assignments.busy -> AppLoadingState()
-                                selected != null -> AssignedOrganizerLayout(organizerLayouts, demo, selected, dataRevision)
+                                selected != null -> AssignedOrganizerLayout(organizerLayouts, plans, demo, selected, dataRevision)
                                 else -> NoSelectedAssignment()
                             }
                             SecondaryAction(Res.string.preparation_back_organizer, "layout-back-organizer") {
@@ -430,11 +441,7 @@ internal fun AppNavigation(
                                 organizerNames = assignmentList?.scheduleAssignmentNames().orEmpty(), revision = dataRevision)
                         }
                         Destination.MedicationSchedule -> Unit
-                        Destination.History -> if (demo != null) {
-                            IntakeHistoryContent(demo, dataRevision, initialEndDate = historyEndDate)
-                        } else {
-                            Text(stringResource(Res.string.history_live_unavailable))
-                        }
+                        Destination.History -> IntakeHistoryContent(reports, dataRevision, initialEndDate = historyEndDate)
                         Destination.Settings -> SettingsContent(
                             account = account,
                             scaleRange = if (settings is ApiSettings.Live) AccessibilityPreferences.LiveTextScales
@@ -530,32 +537,6 @@ private fun SettingsContent(
         },
         modifier = Modifier.fillMaxWidth().testTag("settings-sign-out"),
     )
-}
-
-@Composable
-private fun TodayContent(displayName: String, onOrganizer: () -> Unit) {
-    if (displayName.isNotBlank()) {
-        Text(stringResource(Res.string.today_greeting, displayName), style = MaterialTheme.typography.titleLarge)
-    }
-    Text(stringResource(Res.string.today_description), style = MaterialTheme.typography.bodyLarge)
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        shape = MaterialTheme.shapes.large,
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                stringResource(Res.string.today_first_step_title),
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleLarge,
-            )
-            Text(stringResource(Res.string.today_first_step_description), style = MaterialTheme.typography.bodyLarge)
-            TodayOrganizerButton(onOrganizer)
-        }
-    }
 }
 
 @Composable

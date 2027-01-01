@@ -74,7 +74,7 @@ To zakres FE-11/FE-12. Cyfrowa kasetka, pełny ekran Dzisiaj, historia i kreator
 
 ## Tryby pracy
 
-Aplikacja domyślnie uruchamia się w `MOCK` ze scenariuszem `NORMAL`. Interfejs pokazuje aktywny tryb oraz nazwę scenariusza, jeśli wybrano inny niż domyślny. W `MOCK` możesz wypróbować fikcyjne konto lub użyć formularzy rejestracji i logowania. W `LIVE` **Zacznij** otwiera logowanie do wskazanego backendu. Leki, plan, przygotowanie i historia są dostępne w roboczym repozytorium `MOCK`. [Kontrakt API](docs/api-contract.md)
+Aplikacja domyślnie uruchamia się w `MOCK` ze scenariuszem `NORMAL`. Interfejs pokazuje aktywny tryb oraz nazwę scenariusza, jeśli wybrano inny niż domyślny. W `MOCK` możesz wypróbować fikcyjne konto lub użyć formularzy rejestracji i logowania. W `LIVE` **Zacznij** otwiera logowanie do wskazanego backendu. Plan dnia i tygodnia, zgłaszanie dawek i historia działają również w `LIVE`. Edycja leków i przygotowanie kasetki w tej wersji wymagają `MOCK`. [Kontrakt API](docs/api-contract.md)
 
 Sesja `MOCK` istnieje w pamięci procesu. `LIVE` przechowuje token i czas wygaśnięcia w bezpiecznym magazynie platformy. Po ponownym uruchomieniu aplikacja może przywrócić ważną sesję dla tego samego adresu API. Wylogowanie, wygaśnięcie sesji lub odpowiedź `401` z chronionej trasy kieruje do logowania. [Obsługa sesji](docs/architecture.md#obsługa-sesji)
 
@@ -150,6 +150,16 @@ python3 scripts/smoke_live_organizers.py
 Test sprawdza rejestrację, logowanie i odpowiedź `401` przy odczycie bez JWT. Porównuje identyfikatory i układ przegródek zwracane przez listę katalogową, wyszukiwanie po kodzie produktu lub QR oraz odczyt po ID modelu z przypisania. Dla znanego kodu oczekuje pojedynczego obiektu, dla nieznanego kodu `404`, przy powtórzonym modelu `409`, a przy przypisaniu z ID modelu równym zero `400`.
 
 Test ustawia pierwszą kasetkę jako domyślną, przenosi wybór na drugą i na końcu go czyści. Po każdym kroku odczytuje `GET /api/user-organizers/me` i sprawdza stan obu przypisań. Wynik `OK` oznacza, że cały scenariusz przeszedł. [Sprawdzona wersja backendu `0ae3165`](https://github.com/Matt1479/medication-organizer/commit/0ae3165580b2dd3a3ccd25b50b27422090689a36)
+
+## Test planu i historii LIVE
+
+Uruchom `python3 scripts/smoke_live_plan.py` z lokalnym backendem i osobną bazą testową jak wyżej. Test tworzy dwa fikcyjne konta, model 7×1, dwa przypisania oraz dwa leki z harmonogramami. Sprawdza plan dnia i tygodnia, odczyt pojedynczej dawki, zapis obu statusów i izolację historii między kontami. Dane zostają w bazie.
+
+Aby przejść scenariusz w aplikacji, użyj testowego konta z aktywnym przypisaniem i lekami zaplanowanymi na dzisiaj po stronie backendu.
+
+1. Na ekranie **Dzisiaj** wybierz kasetkę. Sprawdź dzień i tydzień w planie, a następnie przełącz przypisanie na pustą kasetkę.
+2. Wróć do pierwszej kasetki. Zgłoś przyjęcie pierwszej dawki z **Dzisiaj** i pominięcie drugiej z planu. Obie dawki powinny zniknąć z listy oczekujących.
+3. Otwórz **Historię** przed i po restarcie. Zakres dotyczy planowanej daty. W LIVE historia pokazuje wyłącznie zapisane zgłoszenia.
 
 ## Praca nad zadaniami
 

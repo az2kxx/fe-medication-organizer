@@ -61,7 +61,11 @@ internal fun DoseIntakeForm(
         )
         Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(dose.medicationName, style = MaterialTheme.typography.titleLarge)
-            Text(stringResource(Res.string.intake_amount, dose.doseAmountSnapshot.content, dose.doseUnitSnapshot))
+            if (dose.doseAmountSnapshot != null && dose.doseUnitSnapshot != null) {
+                Text(stringResource(Res.string.intake_amount, dose.doseAmountSnapshot.content, dose.doseUnitSnapshot))
+            } else {
+                Text(stringResource(Res.string.plan_quantity_unspecified))
+            }
             Text(stringResource(Res.string.intake_planned, dose.scheduledDate, dose.scheduledTime))
         }
 
