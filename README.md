@@ -137,7 +137,7 @@ W LIVE wybierz **Kasetka → Dodaj kasetkę**, wybierz model, wpisz opcjonalną 
 
 1. Na symulatorze iOS uruchom `iosApp` w domyślnym `MOCK` i wybierz **Wypróbuj demo**. Otwórz **Kasetka → Zarządzaj kasetkami**. Użyj zapasowej kasetki i sprawdź jej nazwę oraz podsumowanie układu w zakładce Kasetka. W **Przygotowaniu kasetki** sprawdź nazwę tego samego przypisania.
 2. Wróć do zarządzania, wybierz znowu pierwszą kasetkę, a zapasową nazwij inaczej i ustaw jako domyślną. Sprawdź, że tylko zapasowa ma oznaczenie domyślnej, a bieżący wybór wskazuje pierwszą kasetkę.
-3. Wybierz **Wybierz model kasetki**, otwórz model i wybierz **Wybierz ten model**. Wpisz fikcyjną nazwę i kliknij **Przypisz kasetkę**. Wróć do zarządzania, zdezaktywuj nowe przypisanie, aktywuj je ponownie, a następnie usuń je przez **Usuń przypisanie**. [Kontrakt przypisań](docs/api-contract.md#robocze-przypisania-kasetek-w-mock)
+3. W zakładce Kasetka wybierz **Dodaj kasetkę**, a potem **Wybierz model ręcznie**. Symulator nie ma aparatu, więc skaner od razu pokazuje to przejście. Otwórz model i wybierz **Wybierz ten model**. Wpisz fikcyjną nazwę i kliknij **Przypisz kasetkę**. Wróć do zarządzania, zdezaktywuj nowe przypisanie, aktywuj je ponownie, a następnie usuń je przez **Usuń przypisanie**. [Kontrakt przypisań](docs/api-contract.md#robocze-przypisania-kasetek-w-mock)
 
 ### Skaner QR
 
