@@ -318,7 +318,7 @@ internal fun AppNavigation(
                                 SecondaryAction(Res.string.assignment_manage, "organizer-open-assignments") {
                                     navigate(Destination.OrganizerAssignments)
                                 }
-                                SecondaryAction(Res.string.organizer_choose_model, "organizer-open-catalog", ::openCatalog)
+                                SecondaryAction(Res.string.organizer_add, "organizer-add", ::openCatalog)
                                 when {
                                     assignmentList == null -> AssignmentListStatus(assignments)
                                     selected != null && organizers != null ->

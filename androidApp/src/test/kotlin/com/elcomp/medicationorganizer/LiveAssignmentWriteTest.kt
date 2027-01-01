@@ -1,5 +1,6 @@
 package com.elcomp.medicationorganizer
 
+import android.content.pm.PackageManager
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -30,6 +31,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -40,13 +42,43 @@ class LiveAssignmentWriteTest {
     @get:Rule
     val ui = createAndroidComposeRule<MainActivity>()
 
+    private val posts = AtomicInteger()
+    private val changes = AtomicInteger()
+    private val receivedCreate = CountDownLatch(1)
+    private val releaseCreate = CountDownLatch(1)
+
     @Test
-    fun leavingDuringCreateAndRetryingTheReadDoesNotCreateASecondOrganizer() {
-        val posts = AtomicInteger()
-        val changes = AtomicInteger()
+    fun unavailableCameraFallsBackToSearchAndInactiveOrStaleResultsCannotBeAssigned() {
+        shadowOf(ui.activity.packageManager).setSystemFeature(PackageManager.FEATURE_CAMERA_ANY, false)
+        withPicker {
+            click("live-scan-qr")
+            waitFor("organizer-scan-unavailable")
+            click("organizer-choose-manually")
+            search("missing")
+            waitFor("organizer-search-empty")
+            search("old")
+            click("organizer-model-9")
+            waitFor("live-model-inactive")
+            ui.onNodeWithTag("live-assignment-create").assertDoesNotExist()
+            click("live-change-model")
+            search(" ELC-A ")
+            waitFor("organizer-model-8")
+            ui.onNodeWithTag("organizer-code").performScrollTo().performTextReplacement("another")
+            ui.onNodeWithTag("organizer-model-8").assertDoesNotExist()
+            search("ELC-A")
+            click("organizer-model-8")
+            waitFor("live-assignment-create")
+            assertEquals(0, posts.get())
+        }
+    }
+
+    private fun search(code: String) {
+        ui.onNodeWithTag("organizer-code").performScrollTo().performTextReplacement(code)
+        click("organizer-search")
+    }
+
+    private fun withPicker(test: () -> Unit) {
         val missedRead = AtomicBoolean(false)
-        val receivedCreate = CountDownLatch(1)
-        val releaseCreate = CountDownLatch(1)
         val server = ServerSocket(0, 4, InetAddress.getByName("127.0.0.1"))
         val time = "2026-11-02T09:00:00Z"
         val model = """{"id":8,"name":"Model A","productCode":"ELC-A","daysCovered":1,"compartmentsPerDay":1,
@@ -62,6 +94,10 @@ class LiveAssignmentWriteTest {
                     val (status, json) = when (method to path) {
                         "POST" to "/api/auth/login" -> 200 to """{"accessToken":"fixture","expiresInSeconds":3600}"""
                         "GET" to "/api/organizers" -> 200 to "[$model]"
+                        "GET" to "/api/organizers?productCode=ELC%2DA",
+                        "GET" to "/api/organizers?productCode=ELC-A" -> 200 to model
+                        "GET" to "/api/organizers?productCode=old" -> 200 to model
+                            .replace("\"id\":8", "\"id\":9").replace("ELC-A", "old").replace("true", "false")
                         "GET" to "/api/user-organizers/me" -> when {
                             posts.get() == 0 -> 200 to "[]"
                             !missedRead.getAndSet(true) -> 503 to ""
@@ -100,7 +136,20 @@ class LiveAssignmentWriteTest {
             ui.activityRule.scenario.onActivity { it.setContent { App(services, false) } }
             click("tab-organizer")
             click("live-assignment-add")
-            click("live-model-8")
+            test()
+        } finally {
+            releaseCreate.countDown()
+            ui.activityRule.scenario.onActivity { it.setContent {} }
+            services.close()
+            server.close()
+            listener.join(1_000)
+        }
+    }
+
+    @Test
+    fun leavingDuringCreateAndRetryingTheReadDoesNotCreateASecondOrganizer() {
+        withPicker {
+            click("organizer-model-8")
             val name = ui.onNodeWithTag("live-assignment-name").performScrollTo()
             name.performTextReplacement("💊".repeat(255))
             ui.onNodeWithTag("live-assignment-create").assertIsEnabled()
@@ -123,17 +172,15 @@ class LiveAssignmentWriteTest {
             ui.waitUntil(5_000) { ui.onAllNodes(hasText("Dom · domyślna")).fetchSemanticsNodes().isNotEmpty() }
             assertEquals(1, posts.get())
             assertEquals(1, changes.get())
-        } finally {
-            releaseCreate.countDown()
-            ui.activityRule.scenario.onActivity { it.setContent {} }
-            services.close()
-            server.close()
-            listener.join(1_000)
         }
     }
 
-    private fun click(tag: String) {
+    private fun waitFor(tag: String) {
         ui.waitUntil(5_000) { ui.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun click(tag: String) {
+        waitFor(tag)
         val node = ui.onNodeWithTag(tag)
         if (tag.startsWith("tab-")) node.performClick() else node.performScrollTo().performClick()
     }

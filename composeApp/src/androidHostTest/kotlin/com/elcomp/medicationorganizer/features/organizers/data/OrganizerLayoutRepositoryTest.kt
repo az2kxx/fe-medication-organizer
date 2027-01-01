@@ -106,6 +106,56 @@ class OrganizerLayoutRepositoryTest {
         }
     }
 
+    @Test
+    fun liveCodeLookupUsesOneAuthenticatedParameterAndOnlyMaps404ToNoResult() = runBlocking<Unit> {
+        val code = "ELC/A?x=1&y=+%#2"
+        val daily = fixture("backend-layout-daily.json")
+            .replace("\"qrCode\": null", "\"qrCode\": \"${code.lowercase()}\"")
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/") { exchange ->
+            exchange.use {
+                val (status, json) = when {
+                    it.requestURI.path == "/api/auth/login" -> 200 to """{"accessToken":"fixture","expiresInSeconds":60}"""
+                    it.requestHeaders.getFirst("Authorization") != "Bearer fixture" -> 401 to ""
+                    it.requestMethod != "GET" || it.requestURI.path != "/api/organizers" -> 400 to ""
+                    else -> when (it.requestURI.rawQuery) {
+                        "qrCode=ELC%2FA%3Fx%3D1%26y%3D%2B%25%232", "productCode=EXAMPLE%2D1x2" -> 200 to daily
+                        "qrCode=missing", "productCode=missing" -> 404 to ""
+                        "qrCode=broken" -> 503 to ""
+                        "productCode=list" -> 200 to "[$daily]"
+                        "qrCode=wrong", "productCode=wrong" -> 200 to daily
+                        else -> 400 to ""
+                    }
+                }
+                val bytes = json.encodeToByteArray()
+                it.responseHeaders.set("Content-Type", "application/json")
+                it.sendResponseHeaders(status, bytes.size.toLong())
+                it.responseBody.write(bytes)
+            }
+        }
+        server.start()
+        val services = AppServices.create(ApiSettings.Live("http://127.0.0.1:${server.address.port}"))
+        try {
+            val repo = services.organizerLayouts
+            assertEquals(ApiError.UNAUTHORIZED, assertFailsWith<ApiException> { repo.findByQrCode(code) }.error)
+            services.signIn(demoAccountLogin())
+            val model = checkNotNull(repo.findByProductCode(" EXAMPLE-1x2 "))
+            assertEquals(903L, model.id)
+            assertEquals(model, repo.findByQrCode(" $code "))
+            assertNull(repo.findByQrCode("missing"))
+            assertNull(repo.findByProductCode("missing"))
+            assertEquals(ApiError.SERVER, assertFailsWith<ApiException> { repo.findByQrCode("broken") }.error)
+            for (bad in listOf("list", "wrong")) {
+                assertEquals(ApiError.INVALID_RESPONSE, assertFailsWith<ApiException> { repo.findByProductCode(bad) }.error)
+            }
+            assertEquals(ApiError.INVALID_RESPONSE, assertFailsWith<ApiException> { repo.findByQrCode("wrong") }.error)
+            assertEquals(ApiError.INVALID_REQUEST, assertFailsWith<ApiException> { repo.findByProductCode(" ") }.error)
+        } finally {
+            services.close()
+            server.stop(0)
+        }
+    }
+
     private fun fixture(file: String): String =
         checkNotNull(javaClass.getResourceAsStream("/fixtures/organizers/$file")).bufferedReader().use { it.readText() }
 }

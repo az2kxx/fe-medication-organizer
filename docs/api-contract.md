@@ -171,9 +171,13 @@ Zakładka **Kasetka** pobiera przypisania z `GET /api/user-organizers/me`. Po ot
 | Metoda i ścieżka | Żądanie | Odpowiedź sukcesu |
 | --- | --- | --- |
 | `GET /api/organizers` | Bez treści | `200` z tablicą modeli w formacie odczytu cyfrowej kasetki |
+| `GET /api/organizers?productCode=…` | Kod produktu | `200` z jednym modelem z przegródkami |
+| `GET /api/organizers?qrCode=…` | Tekst odczytany przez skaner | `200` z jednym modelem z przegródkami |
 | `POST /api/user-organizers` | `organizerId` (ID modelu) i opcjonalne `displayName` | `201` z nowym przypisaniem, m.in. `id`, `organizerId`, `active`, `isDefault`, `assignedAt` |
 | `PATCH /api/user-organizers/me/{id}/default` | Bez treści, ID przypisania | `204` po ustawieniu domyślnej kasetki |
 | `DELETE /api/user-organizers/me/{id}/default` | Bez treści, ID przypisania | `204` po wyczyszczeniu wyboru domyślnej kasetki |
+
+[Kontroler katalogu](https://github.com/Matt1479/medication-organizer/blob/08c4886ce9c3870d1d4026f3e4553a118133789a/src/main/java/com/matt1479/medicationorganizer/organizers/OrganizerController.java) przyjmuje jeden parametr wyszukiwania. Klient usuwa skrajne białe znaki i koduje całą wartość, również znaki `&`, `+`, `%` i `#`. Treść QR służy wyłącznie do identyfikacji modelu. Po `404` można ponowić wyszukiwanie lub wybrać model ręcznie. Aplikacja odróżnia ten wynik od awarii oraz wygaśnięcia sesji. Sprawdza zgodność zwróconego kodu bez rozróżniania wielkości liter. Zapis wymaga aktywnego modelu i potwierdzenia przez użytkownika.
 
 W bazie MySQL 8.4.6 sprawdzonej z tym backendem opcjonalna nazwa ma typ `VARCHAR(255)`. Formularz liczy znaki po usunięciu skrajnych białych znaków, również gdy nazwa zawiera emoji. Dwa przypisania tego samego modelu mają osobne ID. Dotknięcie kasetki wybiera ją do podglądu. Akcja **Ustaw jako domyślną** zapisuje wybór dla konta. Po każdym zapisie klient ponownie odczytuje listę. Gdy odpowiedź na zapis zaginie, użytkownik może sprawdzić wynik na liście. Ponowienie nieudanego odczytu wysyła wyłącznie `GET`. [Kontroler backendu](https://github.com/Matt1479/medication-organizer/blob/0ae3165580b2dd3a3ccd25b50b27422090689a36/src/main/java/com/matt1479/medicationorganizer/organizers/UserOrganizerController.java) · [Żądanie przypisania](../composeApp/src/androidHostTest/resources/fixtures/organizers/backend-create-assignment-request.json) · [Odpowiedź](../composeApp/src/androidHostTest/resources/fixtures/organizers/backend-created-assignment.json)
 
@@ -185,6 +189,7 @@ Wyszukiwanie i wybór modelu w demo FE-07 korzystają z trzech poniższych publi
 | --- | --- |
 | `GET /api/organizer-models` | Tablica modeli bez przegródek. Zawiera też modele nieaktywne. |
 | `GET /api/organizer-models?productCode=...` | Ta sama tablica zawężona do kodu. Nieznany kod daje pustą tablicę, a nie `404`. |
+| `GET /api/organizer-models?qrCode=...` | Ta sama tablica z modelem o danym `qrCodeValue`. Nieznany kod daje pustą tablicę. |
 | `GET /api/organizer-models/{id}` | Jeden model z tablicą `compartments`. Nieznane ID daje `404`. |
 
 Model ma pola `id` (`Long`), `productCode`, `name`, `active` oraz opcjonalne `description`, `daysCovered` i `compartmentsPerDay`. Przegródka ma pola `id` (`Long`), `positionIndex`, `label` oraz opcjonalne `dayOfWeek` (1–7 od poniedziałku) i `timeOfDay` (`MORNING`, `NOON`, `EVENING`, `NIGHT`, `OTHER`). Klient pomija pozostałe pola, np. `qrCodeValue` i `createdAt`. [Fixture listy](../composeApp/src/androidHostTest/resources/fixtures/organizers/organizer-models-response.json) · [Fixture modelu](../composeApp/src/androidHostTest/resources/fixtures/organizers/organizer-model-daily-response.json)
@@ -192,6 +197,8 @@ Model ma pola `id` (`Long`), `productCode`, `name`, `active` oraz opcjonalne `de
 Układ kasetki wynika z przegródek posortowanych według `positionIndex`. Rząd ma `compartmentsPerDay` przegródek. Bez tej wartości rząd tworzą kolejne przegródki z tym samym `dayOfWeek`. Interfejs pokazuje model nieaktywny, ale nie pozwala go wybrać do nowego przypisania. [Układ przegródek](../composeApp/src/commonMain/kotlin/com/elcomp/medicationorganizer/features/organizers/domain/OrganizerLayout.kt)
 
 Klient usuwa białe znaki z końców kodu i koduje go w całości w zapytaniu. `MOCK` porównuje kod bez rozróżniania wielkości liter. Katalog demo ma model 7×2 używany przez plan i przygotowanie, model 7×3 (`ELC-7X3`), model dzienny 1×4 bez dni tygodnia i nieaktywny model 7×1. Scenariusz `EMPTY` zachowuje katalog. [Katalog demo](../composeApp/src/commonMain/kotlin/com/elcomp/medicationorganizer/core/demo/DemoCatalog.kt)
+
+Klient przesyła odczytany tekst QR bez zmian, poza usunięciem białych znaków z końców. Odrzuca wartość pustą, dłuższą niż 255 znaków (długość `qr_code_value` w schemacie) albo zawierającą znaki sterujące. Nie interpretuje jej jako adresu URL ani jej nie otwiera. Wynik inny niż dokładnie jeden model traktuje jako nierozpoznany kod. `MOCK` porównuje wartość QR dokładnie, a jednoczesne `productCode` i `qrCode` daje `400`. [Kody demo](qr-demo/README.md)
 
 Katalog nie ma instrukcji produktu ani zdjęć modeli. Projekt backendu nie przewiduje dla nich pól ani tras.
 
@@ -380,7 +387,7 @@ Roboczy plan dnia zwraca tablicę. Dzień bez dawek zwraca `[]`. DTO odczytują 
 
 ## Do uzgodnienia z backendem
 
-- Kształt odpowiedzi katalogu z sekcji o katalogu: lista bez przegródek, pusta tablica dla nieznanego kodu, obecność modeli nieaktywnych na liście i porównanie kodu bez rozróżniania wielkości liter.
+- Kształt odpowiedzi katalogu z sekcji o katalogu: lista bez przegródek, pusta tablica dla nieznanego kodu, obecność modeli nieaktywnych na liście i porównanie kodu bez rozróżniania wielkości liter. Format wartości QR nadrukowanej na kasetkach i jej zgodność z `qrCodeValue`.
 - Pełne odpowiedzi profilu, przypisania kasetki, planu dnia i tygodnia, historii oraz sesji przygotowania. Dla przypisań trzeba też potwierdzić pełny zestaw pól `PATCH`, zasady ustawiania domyślnej kasetki i usunięcie z zachowaniem historii. Potrzebujemy także formatu pustych list, wyniku wyszukiwania QR i odpowiedzi przy braku bieżącej sesji.
 - Wymagane i opcjonalne pola mutacji, w tym `form` przy dodawaniu leku, pozostają do potwierdzenia z backendem. Trzeba też potwierdzić dopuszczalne wartości `timeOfDay` oraz numerację dni tygodnia.
 - Reguły przypisania dawek do kasetki i przegródki oraz kształt odpowiedzi dla dawki bez przypisanej przegródki. Plan powinien przekazywać dane potrzebne kreatorowi i widokowi kasetki.
