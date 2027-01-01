@@ -1,10 +1,13 @@
 package com.elcomp.medicationorganizer
 
 import androidx.activity.compose.setContent
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -46,17 +49,9 @@ class PreparationWizardTest {
     @Test
     fun everyCompartmentIsCheckedInOrderAndTheOrganizerBecomesReadyWithoutRecordingIntake() = withApp { services ->
         openPreparation()
-        waitFor("preparation-start")
-        composeRule.onNodeWithTag("preparation-start").performScrollTo().performClick()
-
-        // The demo week has one morning dose on Monday; the other 13 compartments must be confirmed empty.
-        for (checked in 1..14) {
-            waitFor("wizard-mark")
-            composeRule.onNodeWithTag("wizard-mark").performScrollTo().performClick()
-            waitForText("Sprawdzono $checked z 14 przegródek")
-        }
+        startAndCheckAllCompartments()
         waitFor("wizard-summary-title")
-        composeRule.onNodeWithTag("wizard-complete").performScrollTo().performClick()
+        clickWhenEnabled("wizard-complete")
 
         waitFor("wizard-done")
         waitFor("wizard-completed-at")
@@ -98,13 +93,7 @@ class PreparationWizardTest {
     @Test
     fun aPlanChangeAfterTheChecksIsRejectedByTheServerAndTheSessionStaysInProgress() = withApp { services ->
         openPreparation()
-        waitFor("preparation-start")
-        composeRule.onNodeWithTag("preparation-start").performScrollTo().performClick()
-        for (checked in 1..14) {
-            waitFor("wizard-mark")
-            composeRule.onNodeWithTag("wizard-mark").performScrollTo().performClick()
-            waitForText("Sprawdzono $checked z 14 przegródek")
-        }
+        startAndCheckAllCompartments()
         waitFor("wizard-complete")
 
         // Another device adds an evening dose, so a compartment confirmed empty now has planned contents.
@@ -116,7 +105,7 @@ class PreparationWizardTest {
                 ReplaceSchedule(today, (1..7).toSet(), listOf(ScheduleTime("20:00", TimeOfDay.EVENING))),
             )
         }
-        composeRule.onNodeWithTag("wizard-complete").performScrollTo().performClick()
+        clickWhenEnabled("wizard-complete")
 
         waitFor("wizard-notice")
         composeRule.onNodeWithTag("wizard-notice")
@@ -140,20 +129,35 @@ class PreparationWizardTest {
 
     private fun openPreparation() {
         composeRule.onNodeWithTag("tab-organizer").performClick()
-        waitFor("organizer-open-preparation")
-        composeRule.onNodeWithTag("organizer-open-preparation").performScrollTo().performClick()
+        // The action exists while the selected assignment is still loading.
+        clickWhenEnabled("organizer-open-preparation")
         waitFor("preparation-assignment-1")
     }
 
-    private fun waitFor(tag: String) {
-        composeRule.waitUntil(5_000) {
-            composeRule.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+    private fun startAndCheckAllCompartments() {
+        clickWhenEnabled("preparation-start")
+        // A confirmed start must open the wizard directly, even when the session refreshes first.
+        waitForNode(hasTestTag("wizard-step-1") or hasTestTag("preparation-resume"))
+        composeRule.onNodeWithTag("preparation-resume").assertDoesNotExist()
+        // The demo model has stable physical IDs 1..14. Progress can update before the next step opens.
+        for (checked in 1..14) {
+            waitFor("wizard-step-$checked")
+            clickWhenEnabled("wizard-mark")
+            waitForNode(hasTestTag("wizard-progress") and hasText("Sprawdzono $checked z 14 przegródek"))
         }
     }
 
-    private fun waitForText(text: String) {
+    private fun clickWhenEnabled(tag: String) {
+        val action = hasTestTag(tag) and isEnabled()
+        waitForNode(action)
+        composeRule.onNode(action).performScrollTo().assertIsDisplayed().performClick()
+    }
+
+    private fun waitFor(tag: String) = waitForNode(hasTestTag(tag))
+
+    private fun waitForNode(matcher: SemanticsMatcher) {
         composeRule.waitUntil(5_000) {
-            composeRule.onAllNodes(hasText(text)).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+            composeRule.onAllNodes(matcher).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
         }
     }
 }
